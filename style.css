@@ -1223,5 +1223,10 @@ body.beedemo{overflow:hidden}
 .bee-demo-stage .bd-res{position:static;display:block;margin-top:4px;max-height:none}
 @media (max-width:900px){.bee-demo-bar .bd-keys{display:none}.bee-demo-bar .bd-lead{flex-basis:100%;order:3}}
 @media (max-width:760px){.bee-demo-cap{padding:8px 10px}.bee-demo-cap .bd-name{font-size:19px}.bee-demo-cap .bd-when{font-size:15.5px}.bee-demo-cap .bd-long{display:none}.bee-demo-cap .bd-autobox{margin-left:0}}
+/* s1127c: 下の段で同じ図を見る（図の箱の頭・押すと、その段の同じ図がこの高さに） */
+.anf .dnx{margin:0 0 10px;padding-bottom:8px;border-bottom:1px dashed var(--line)}
+.anf .dnx button{min-height:34px;font-size:13.5px}
+/* s1127c: 店の画面の題は、どの段でも同じ高さ（店の段だけ「← 全店のいまへ」が付く・段を移っても、その下の物が動かない） */
+h1.vt.vtn{min-height:38px}
 
-:root{--css-build:"status-web-2026-11-27b"}
+:root{--css-build:"status-web-2026-11-27c"}

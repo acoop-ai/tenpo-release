@@ -83,12 +83,19 @@ var STORE_ORDER = [
   var FROMS = {}, FROM_N = 0, NAV0 = null, LAST = { ev: '', dept: '' };
   function lensKey(v) { return v === 'status' ? 'home' : v; }
   /** 履歴に積む（見方が替わる前に1回）。kind: ''＝中の釦（タブが替われば来た所を覚える）／'tab'＝上の帯のタブ（来た所を消す）／'keep'＝来た所はそのまま／'scroll'＝位置だけ */
-  function pushHist(kind) { var s = snap(); HIST.push(s); if (HIST.length > 200) HIST.shift(); NAV0 = kind === 'scroll' ? null : { k: lensKey(S.view), nm: placeName(), s: s, kind: kind || '' }; }
+  //   s1127c: 履歴の1つ＝{ s: 見方, pl: 段（placeOf）, a: 見ていた物と高さ, o: 開いていた行 }。a は「← ひとつ前に戻る」と、上がるときの覚え（memOf）に使う。
+  //   a0＝読んである見ていた所（段の移動は全部を読む）。無ければ押した物だけを読む（ancLite＝その場で開く・閉じるたびに画面の全部を測らない）
+  function pushHist(kind, a0) {
+    var a = a0 === undefined ? ancLite() : a0, s = snap(), h = { s: s, pl: placeOf(), a: a ? { y: a.y, ch: a.ch } : null, o: (S.open || []).slice() };
+    HIST.push(h); if (HIST.length > 200) HIST.shift();
+    NAV0 = kind === 'scroll' ? null : { k: lensKey(S.view), nm: placeName(), s: s, a: h.a, kind: kind || '' };
+    return a;
+  }
   function fromSettle() {
     var n = NAV0; NAV0 = null; if (!n || n.kind === 'keep') return;
     if (n.kind === 'tab') { S.from = 0; return; }
     if (lensKey(S.view) === n.k || !n.nm) return;
-    FROMS[++FROM_N] = { nm: n.nm, s: n.s }; S.from = FROM_N;
+    FROMS[++FROM_N] = { nm: n.nm, s: n.s, a: n.a }; S.from = FROM_N;
     if (FROM_N > 200) delete FROMS[FROM_N - 200];   // 覚えるのは 200 まで（履歴と同じ）
   }
   /** いまの場所の名前（来た所の札・利用ガイドの「いまここ」） */
@@ -106,7 +113,14 @@ var STORE_ORDER = [
   }
   // how.part＝描き直す塊（行を押してその場で開く・閉じるときは、その塊だけを入れ替える。PO 11/17「1つ押すたびに全部を描き直さない」）。how.nav＝pushHist の kind
   //   s1125a: how.anc＝読んでいた所（ancGet）・how.ren＝その鍵の付け替え（店・部門を替えたとき）。塊だけ描き直すときも、読んでいた所を同じ高さに戻す
-  function go(ch, how) { pushHist(how && how.nav); for (var k in ch) S[k] = ch[k]; if ('path' in ch && !('open' in ch)) S.open = []; if (how && how.part && redraw(how.part)) { NAV0 = null; if (how.parts) how.parts.forEach(function (p) { if (p === 'blk-mai') maiRedraw(); else redraw(p); }); if (how.anc) ancPut(how.anc, how.ren); pbar(); return; } render(how || {}); }
+  //   s1127c: 塊だけ描き直して、押した物の上の塊も替わるとき（how.parts）は、押した物を同じ高さに残す
+  function go(ch, how) {
+    how = how || {}; var a = pushHist(how.nav, how.anc);
+    if (how.part && how.parts && !how.anc && a && a.click) how.anc = a;
+    for (var k in ch) S[k] = ch[k]; if ('path' in ch && !('open' in ch)) S.open = [];
+    if (how.part && redraw(how.part)) { NAV0 = null; if (how.parts) how.parts.forEach(function (p) { if (p === 'blk-mai') maiRedraw(); else redraw(p); }); if (how.anc) ancPut(how.anc, how.ren); pbar(); return; }
+    render(how);
+  }
   // ── 描き直す塊: 全体を描くときに、塊ごとに「その塊を作る関数」を覚える（全体を描くたびに作り直す＝前の画面の関数は持ち続けない）
   var PART = {};
   function blk(id, fn) { PART[id] = fn; return '<div class="blk" id="' + id + '">' + fn() + '</div>'; }
@@ -124,15 +138,16 @@ var STORE_ORDER = [
     setBack(); fhSchedule();
     return true;
   }
-  function restoreSnap(str, msg) {
+  /** 覚えた見方に戻す。a＝そのとき見ていた物と高さ（s1127c: 同じ物を同じ高さに置く・無ければ位置 y へ） */
+  function restoreSnap(str, msg, a) {
     NAV0 = null; var o = JSON.parse(str), y = o.y, c = o.c, same = o.view === 'guide' && S.view === 'guide'; delete o.y; delete o.c;
     for (var k in o) S[k] = o[k]; if (!o.open) S.open = []; if (c !== CUR) useStore(c);
     if (same) { setBack(); pbar(); SPY.pin = ''; glide(y); if (msg) toast(msg); return; }   // ガイドの中で戻る: 描き直さずに位置だけ
-    render({ y: y, msg: msg });
+    ANC.lv = 'back'; render({ lv: 'back', anc: a, y: y, msg: msg });
   }
-  function back() { if (!HIST.length) return; restoreSnap(HIST.pop(), '← 元の見方に戻りました'); }
+  function back() { if (!HIST.length) return; var h = HIST.pop(); restoreSnap(h.s, '← 元の見方に戻りました', h.a); }
   /** 「← 〇〇に戻る」: 来た所の見方（位置も）へ。いまの見方は履歴に積む（「← ひとつ前に戻る」で、また移った先へ） */
-  function fromBack() { var f = S.from && FROMS[S.from]; if (!f) return; pushHist('keep'); restoreSnap(f.s, '← ' + f.nm + 'に戻りました'); }
+  function fromBack() { var f = S.from && FROMS[S.from]; if (!f) return; pushHist('keep'); restoreSnap(f.s, '← ' + f.nm + 'に戻りました', f.a); }
   // 部門の色（行の地の淡い色＋左の帯）。🔴 正は作業フォルダの `_共通\部門の色\dept_colors.json`（ヒッスルの部門の名前とも対）。ここは写し・手で直さない（試験が正と照らす）
   // >>> 部門の色 写しここから
   var DEPT_COL = { '青果': ['#ecf6ee', '#2f855a'], '精肉': ['#fbefe8', '#a8552e'], '水産': ['#e6f3f4', '#0e7c86'], '惣菜': ['#fdf2df', '#b7650b'], '日配': ['#f0edfa', '#6a4fb6'], '一般食品': ['#f3f2e0', '#77701d'], '菓子': ['#fbecf3', '#b03a74'], '日雑': ['#eef1f5', '#566377'] };
@@ -159,7 +174,8 @@ var STORE_ORDER = [
   var main = null;
   function render(how) {
     // s1125a（PO 11/25「切り替えればすぐに画面が切り替わるように」）: 見方を替えて描き直すとき（keep）は、読んでいた図・節を同じ高さに残し、開いていた「くわしく」を開いたままにする（ページの頭へ飛ばない・閉じない）
-    var anc = how.keep && how.y == null && main.firstChild ? (how.anc || ancGet()) : null, dets = anc ? detOpenKeys() : null;
+    //   s1127c: 段を移る・戻る（how.lv）ときは、lvMove・restoreSnap が決めた「見ていた物と高さ」（how.anc）を、描いたあとに置く（lvLand）
+    var anc = how.lv ? null : how.keep && how.y == null && main.firstChild ? (how.anc || ancGet()) : null, dets = anc || (how.lv && how.lv !== 'back' && !how.cross && main.firstChild) ? detOpenKeys() : null;
     fhReset(); PART = {}; LZF = {}; C3R = {}; TMN = {}; DOV.g = {}; fromSettle(); c3TipHide();
     setBack();
     var h = '';
@@ -175,7 +191,7 @@ var STORE_ORDER = [
     if (es) { var ep = es.parentNode, dx = es.getBoundingClientRect().left - ep.getBoundingClientRect().left; if (dx < 0 || dx + es.offsetWidth > ep.clientWidth) ep.scrollLeft += dx - 12; }
     sideNav();
     dovDrawAll();
-    land(how);
+    if (how.lv) lvLand(how); else land(how);
     if (anc) ancPut(anc, how.ren);
     fhSchedule();
   }
@@ -630,17 +646,16 @@ var STORE_ORDER = [
   }
   /** 帯・左のサイド・題の横の「全店のいま」（data-view="home-map"）: 全店のいまの、いまの見る範囲の全体へ・いちばん上から。開いていた立体は外す（s1127b: 前は外さず、
    *  押しても帯が「全店のいま › 〇〇店 › 惣菜」のままだった）。替える前の見方は履歴に積む（← ひとつ前に戻るで、開いていた所へ） */
-  function mapRoot() { pushHist(); useStore(''); S.view = 'home'; S.path = ['S']; S.open = []; S.mo = []; render({ top: true }); }
-  /** 帯の名前を押した: その段へ（店・部門…）。本部の地図の中では、開いている立体のその段へ（下の段を閉じて、そこまで送る）。「全店のいま」は mapRoot */
+  //   s1127c: 位置は段の移動の決まり（lvMove）＝見ていた物が残ればそのまま・消えるなら、店を開く前に見ていた所（その店の札・行が同じ高さ）。何も開いていなければ頭へ（前と同じ）
+  function mapRoot() { lvMove(function () { useStore(''); S.view = 'home'; S.path = ['S']; S.open = []; S.mo = []; }, { same: 'top' }); }
+  /** 帯の名前を押した: その段へ（店・部門…）。本部の地図の中では、開いている立体のその段へ（下の段を閉じる）。「全店のいま」は mapRoot。位置は lvMove の決まり（s1127c: 前は段の頭へ送っていた） */
   function crumbGo(g) {
     var p = String(g).split(':'), i = +p[1];
-    if (p[0] === 'cr') { go({ view: 'status', path: S.path.slice(0, i + 1) }, { land: true }); return; }
+    if (p[0] === 'cr') { var pp = S.path.slice(0, i + 1); lvMove(function () { S.view = 'status'; S.path = pp; }); return; }
     var f = CRM && CRM.f; if (p[0] !== 'mf' || !f || !f.chain[i]) return;
     var keep = f.chain[i].key, nx = f.chain[i + 1], mo = nx ? moClose(S.mo || [], nx.key) : (S.mo || []).slice(), part = keep.indexOf('A:') === 0 ? '' : 'blk-mcmp';
     mo = mo.filter(function (k) { return String(k) !== keep; }).concat([keep]);   // その段を「いまいる所」に
-    go({ mo: mo }, { keep: true, part: part, parts: part ? ['blk-mai'] : null });
-    var t = $$('.tmx[data-for]', main).filter(function (x) { return x.getAttribute('data-for') === keep; })[0] || (keep.indexOf('A:') === 0 ? $('#tmareas', main) : null);
-    if (t) glide(window.scrollY + t.getBoundingClientRect().top - stickyH() - 8);
+    lvMove(function () { S.mo = mo; }, { part: part, parts: part ? ['blk-mai'] : null });
   }
   /** 店を替える（店の画面のまま・同じ分析・同じ見る数・同じ段〈同じ番号の部門などがあれば〉・読んでいた所の高さもそのまま）。店の木が手元に無ければ往復1本（前と同じ）・待つ間は、いまの図に待ちの印 */
   function crumbStore(code) {
@@ -653,7 +668,7 @@ var STORE_ORDER = [
   }
   function storeSwap(code) {
     var a = ancGet(), path = S.path.slice(), open = (S.open || []).slice();
-    pushHist(); useStore(code); S.view = 'status';
+    pushHist('', a); useStore(code); S.view = 'status';
     var all = N(), p2 = ['S']; for (var i = 1; i < path.length; i++) { if (all[path[i]]) p2.push(path[i]); else break; }
     S.path = p2; S.open = open.filter(function (id) { return !!all[id]; });
     render({ keep: true, anc: a });
@@ -665,12 +680,12 @@ var STORE_ORDER = [
   function renTok(a, b) { var re = new RegExp('(^|[:|])' + String(a).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=$|[:|])', 'g'); return function (k) { return String(k).replace(re, '$1' + b); }; }
   /** 本部の地図（曜日・時間帯）: 開いている店・部門の札を、その場で替える（店の比較の塊ぜんたいを描き直さない＝札を押したとき〈tmFast〉と同じ速さ・s1125a の速さの表 ⑪ 0.375 秒 → ）。
    *  古い札の中を閉じ、新しい札のすぐ下に開く（中で開いていた段も mo のとおり開く）。描いた札の表に無ければ false（塊ごと描き直す） */
-  function tmSwapFast(oldKey, newKey, mo) {
+  function tmSwapFast(oldKey, newKey, mo, a) {
     if (S.an !== 'tm') return false;
     var tile = function (k) { return k ? $$('.tmt[data-mtog]', main).filter(function (x) { return x.getAttribute('data-mtog') === k; })[0] : null; };
     var nb = tile(newKey), r = TMN[newKey]; if (!nb || !r) return false;
     var ob = tile(oldKey);
-    pushHist(); S.mo = mo; NAV0 = null;
+    pushHist('', a); S.mo = mo; NAV0 = null;
     var O = {}; mo.forEach(function (k) { O[k] = 1; });
     var shut = function (b, k) { var nx = b.nextElementSibling; if (nx && nx.classList.contains('tmx') && nx.getAttribute('data-for') === k) nx.remove(); };
     if (ob) { shut(ob, oldKey); ob.setAttribute('aria-expanded', 'false'); ob.classList.remove('open'); var a1 = ob.querySelector('.ar'); if (a1) a1.textContent = '▶'; }
@@ -697,7 +712,7 @@ var STORE_ORDER = [
     var mo = (S.mo || []).filter(function (k) { var c = String(k).split(':')[0]; return c !== old && c !== code; }), add = [code];
     for (var i = 1; i < f.chain.length; i++) { var id = f.chain[i].id, ok = T ? !!T.N[id] : !!(s && s.dp && s.dp[id]); if (!ok) break; add.push(code + ':' + id); }
     dovRename(ren);
-    if (tmSwapFast(old, code, mo.concat(add))) { ancPut(a, ren); return; }
+    if (tmSwapFast(old, code, mo.concat(add), a)) { ancPut(a, ren); return; }
     go({ mo: mo.concat(add) }, { keep: true, part: 'blk-mcmp', parts: ['blk-mai'], anc: a, ren: ren });
   }
   /** 本部の地図: 帯の「店を選ぶ ▾」で選んだ店を開く（店の札・店の行のすぐ下に開いて、そこへ送る）。開くのは手元の地図の数（往復 0・店の木は裏で） */
@@ -713,7 +728,7 @@ var STORE_ORDER = [
     var a = ancGet(), nk = (f.area ? 'A:' + f.area : f.code) + ':' + id, part = f.area ? '' : 'blk-mcmp', ren = function (k) { return String(k).split(c.key).join(nk); };
     dovRename(function (k) { return k === 'tm:' + c.key + '|v' || k === 'tm:' + c.key + '|u' ? 'tm:' + nk + k.slice(k.indexOf('|')) : k; });
     var mo2 = moClose(S.mo || [], c.key).concat([nk]);
-    if (tmSwapFast(c.key, nk, mo2)) { ancPut(a, ren); return; }
+    if (tmSwapFast(c.key, nk, mo2, a)) { ancPut(a, ren); return; }
     go({ mo: mo2 }, { keep: true, part: part, parts: part ? ['blk-mai'] : null, anc: a, ren: ren });
   }
   /** 全店のいまの AI のコメント（塊 blk-mai）を、開いている立体に合わせて描き直す。見出しが替わったのに、コメントが画面の外（幅の狭い PC・スマホでは上）なら、替わったことを一言で知らせる */
@@ -732,46 +747,152 @@ var STORE_ORDER = [
   function waitMark(on, nm) {
     $$('.swait', main).forEach(function (x) { x.classList.remove('swait'); x.removeAttribute('data-wait'); }); var w = $('#cwait'); if (w) w.remove();
     if (!on) return;
-    var a = ancGet(), el = a && a.ch.length ? ancFind(a.ch[0].k) : null;
+    var a = ancGet(), big = a ? a.ch.filter(function (c) { return /^(dov|c3s|tmx|tma|anf)/.test(c.k); })[0] || a.ch[0] : null, el = big ? ancFind(big.k) : null;   // 待ちの印は、読んでいた図に（行・札より外側の図）
     if (el) { el.classList.add('swait'); el.setAttribute('data-wait', nm + 'の数を読み込んでいます…'); }
     $('#crumb').insertAdjacentHTML('beforeend', '<span id="cwait" class="cwait" role="status"><span class="spin" aria-hidden="true"></span>' + esc(nm) + 'を読み込んでいます…</span>');
   }
   // ── 読んでいた所（s1125a）: 帯のすぐ下の線にかかっている図・節（内側の物から）と、その高さ。描き直したあと、同じ鍵の物を同じ高さへ（無ければ外側の物へ）
+  //   s1127c: 行（店の掘り下げの行＝data-id・全店のいまの札と行＝data-mtog）・「大きく開く」・店を開く釦・分析の札も鍵に（同じ店・部門・分類の行は、どの段・どの店の画面でも同じ鍵）。
+  //   本文の中で押したときは、押した物の高さを「見ていた所」にする（押した物と、そのまわりの物を、移った後も同じ高さに）
+  var AK = [['[data-id]', 'row', 'data-id'], ['[data-mtog]', 'mt', 'data-mtog'], ['[data-drill]', 'drill', 'data-drill'], ['[data-store]', 'store', 'data-store'], ['.tile[data-an]', 'an', 'data-an']];
   function ancList() {
     var cnt = {};
-    return $$('.dov[data-dovsk], .c3s, .tmx, .tma, .box.anf, h2.sec[id], h3.mh[id], #lvtop', main).map(function (el) {
-      var cl = el.classList, k;
+    return $$('.dov[data-dovsk], .c3s, .tmx, .tma, .box.anf, h2.sec[id], h3.mh[id], #lvtop, [data-id], [data-mtog], [data-drill], [data-store], .tile[data-an]', main).map(function (el) {
+      var cl = el.classList, k = '';
       if (cl.contains('dov')) k = 'dov:' + el.getAttribute('data-dovsk');
       else if (cl.contains('c3s')) { var b = 'c3s:' + (el.getAttribute('data-c3') || 'd'); cnt[b] = (cnt[b] || 0) + 1; k = b + ':' + (cnt[b] - 1); }
       else if (cl.contains('tmx')) k = 'tmx:' + (el.getAttribute('data-for') || '');
       else if (cl.contains('tma')) { cnt.tma = (cnt.tma || 0) + 1; k = 'tma:' + (cnt.tma - 1); }
       else if (cl.contains('anf')) k = 'anf';
-      else k = '#' + el.id;
+      else if (el.id && (el.tagName === 'H2' || el.tagName === 'H3' || el.id === 'lvtop')) k = '#' + el.id;
+      else for (var i = 0; i < AK.length; i++) if (el.matches(AK[i][0])) { var b2 = AK[i][1] + ':' + el.getAttribute(AK[i][2]) + (AK[i][1] === 'store' ? ':' + (el.getAttribute('data-sdep') || '') : ''); cnt[b2] = (cnt[b2] || 0) + 1; k = b2 + '|' + (cnt[b2] - 1); break; }
       return { el: el, k: k };
     });
   }
   var ANC0 = null;   // 帯の ▾ で選んだ時: 一覧を閉じる前の（形の計算の済んだ）位置を先に読んでおく（閉じた後に読むと、形の計算がもう1回走る）
+  var LCLK = null;   // s1127c: 本文の中で押した物（押した所を「見ていた所」にする・押してから 0.4 秒の間だけ）
+  function lclk() { return LCLK && performance.now() - LCLK.t < 400 && LCLK.el.isConnected && main.contains(LCLK.el) ? LCLK.el : null; }
+  /** 見ていた所: 押した物（本文の中で押したとき）か、帯のすぐ下の線。その線にかかる物（内側から）→ 近い物の順に、鍵と高さ。el0＝線にかかるいちばん内側の物（覚えない） */
   function ancGet() {
     if (ANC0) { var a0 = ANC0; ANC0 = null; return a0; }
     if (!main || !main.firstChild) return null;
-    var line = stickyH() + 36, on = [], below = [];
-    ancList().forEach(function (a) { var r = a.el.getBoundingClientRect(); if (!r.height) return; a.off = r.top; if (r.top <= line && r.bottom > line) on.push(a); else if (r.top > line) below.push(a); });
-    on.sort(function (p, q) { return q.off - p.off; }); below.sort(function (p, q) { return p.off - q.off; });
-    return { y: window.scrollY, ch: on.concat(below.slice(0, 2)).slice(0, 8).map(function (a) { return { k: a.k, off: a.off }; }) };
+    var top = stickyH(), line = top + 36, fe = lclk(), first = null, on = [], near = [];
+    if (fe) { var fr = fe.getBoundingClientRect(); if (fr.height && fr.bottom > top && fr.top < window.innerHeight) line = fr.top + Math.min(fr.height / 2, 20); else fe = null; }
+    ancList().forEach(function (a) {
+      if (!a.k) return; var r = a.el.getBoundingClientRect(); if (!r.height) return; a.off = r.top; a.bot = r.bottom;
+      if (a.el === fe) first = a; else if (r.top <= line && r.bottom > line) on.push(a); else { a.dd = r.top > line ? r.top - line : line - r.bottom; near.push(a); }
+    });
+    on.sort(function (p, q) { return q.off - p.off; }); near.sort(function (p, q) { return p.dd - q.dd; });
+    var L = (first ? [first] : []).concat(on, near.slice(0, 6)).slice(0, 14), kv = function (a) { return { k: a.k, off: a.off }; };
+    // vis＝画面に見えている行・札（線に近い順に4つ）: 覚えの無い上がり方で、画面に見えている同じ分類・店の行を先に残す
+    var vis = on.concat(near).filter(function (a) { return /^(row|mt):/.test(a.k) && a.off >= top && a.bot <= window.innerHeight; }).slice(0, 4);
+    return { y: window.scrollY, ch: L.map(kv), vis: vis.map(kv), el0: on[0] ? on[0].el : null, click: !!fe };
   }
   function ancFind(k) { var L = ancList(); for (var i = 0; i < L.length; i++) if (L[i].k === k) return L[i].el; return null; }
-  var ANC = { k: '', d: 0 };   // 試験用: 最後に戻した鍵と、ずれ（px）
+  /** 1つの物の鍵（ancList と同じ形）。行・札・釦（AK）だけ。画面の全部を測らない */
+  var GENSEL = '.dov[data-dovsk], .c3s, .tmx, .tma, .box.anf, h2.sec[id], h3.mh[id], #lvtop';
+  function keyOf(el) {
+    if (!el || !main.contains(el) || el.matches(GENSEL)) return '';
+    for (var i = 0; i < AK.length; i++) if (el.matches(AK[i][0])) {
+      var at = AK[i][2], v = el.getAttribute(at), sd = AK[i][1] === 'store' ? ':' + (el.getAttribute('data-sdep') || '') : '', ii = i;
+      var same = $$(AK[i][0], main).filter(function (x) { if (x.getAttribute(at) !== v || x.matches(GENSEL)) return false; if (sd && ':' + (x.getAttribute('data-sdep') || '') !== sd) return false; for (var j = 0; j < ii; j++) if (x.matches(AK[j][0])) return false; return true; });
+      return AK[i][1] + ':' + v + sd + '|' + same.indexOf(el);
+    }
+    return '';
+  }
+  /** 押した物だけの見ていた所（その場で開く・閉じる・札を押すとき）: 押した物（か、それを包む行・札）と、その高さ。本文の外で押したときは無し */
+  function ancLite() {
+    var fe = lclk(); if (!fe) return null;
+    var el = fe, k = keyOf(el);
+    if (!k) { el = fe.closest('[data-id],[data-mtog],[data-drill],[data-store],.tile[data-an]'); k = el ? keyOf(el) : ''; }
+    if (!k) return null;
+    var r = el.getBoundingClientRect(); if (!r.height) return null;
+    return { y: window.scrollY, ch: [{ k: k, off: r.top }], click: true };
+  }
+  var ANC = { k: '', d: 0, lv: '', src: '' }, ANCEL = null;   // ANCEL＝最後に置いた物（光らせる）。ANC は試験用: 最後に戻した鍵と、ずれ（px）・段の移り方（up/down/…）・どこから決めたか（click／keep／mem／child）
   function ancPut(a, ren) {
     if (!a || !a.ch) return '';
-    var map = {}; ancList().forEach(function (x) { if (!(x.k in map)) map[x.k] = x.el; });
+    var map = {}; ancList().forEach(function (x) { if (x.k && !(x.k in map)) map[x.k] = x.el; });
     for (var i = 0; i < a.ch.length; i++) {
       var k = ren ? ren(a.ch[i].k) : a.ch[i].k, el = map[k]; if (!el) continue;
       var r = el.getBoundingClientRect(); if (!r.height) continue;
       if (glStop) { glStop(); glStop = null; cancelAnimationFrame(gl); clearTimeout(glT); }
-      window.scrollTo(0, window.scrollY + r.top - a.ch[i].off); ANC.k = k; ANC.d = Math.round(el.getBoundingClientRect().top - a.ch[i].off); return k;
+      window.scrollTo(0, window.scrollY + r.top - a.ch[i].off); ANC.k = k; ANC.d = Math.round(el.getBoundingClientRect().top - a.ch[i].off); ANC.src = a.ch[i].src || ''; ANCEL = el; return k;
     }
-    ANC.k = ''; ANC.d = 0; return '';
+    ANC.k = ''; ANC.d = 0; ANC.src = ''; ANCEL = null; return '';
   }
+  // ── 段の移動（s1127c・PO 11/27「パンくずで上の階層に戻ると、画面がいちばん上へ戻ってしまう。上下しても、見ている物が極力変わらないように」）。どの段・どの道（帯の名前・1段上へ・
+  //   左のサイド・← 全店のいまへ・大きく開く・見る範囲・下の段で同じ図を見る・店を開く）も、この1か所を通る。決まり:
+  //   下がる: 押した物と、そのまわりの物（同じ分類の行・同じ図）を、移った後も同じ高さに。
+  //   上がる: いま見ている物が上がっても残るなら、そのまま。消えるなら、その段から掘り下げたときに見ていた物と高さへ（履歴の覚え・店の段では開いていた行も）。
+  //           覚えが無ければ、いま見ている物（店の段では、来た段の行を開いて、その中の行を同じ高さに）→ 来た段の行・札。
+  //   置いた物は光らせる（行・札）。窓口の往復は増やさない（手元の数で描く）
+  /** いまの段: 店の画面＝{ v:'st', c:店, p:段の道 }／全店のいま＝{ v:'map', ar:エリア, d:部門, ch:開いた立体の道 }／ほか＝{ v:画面 } */
+  function placeOf() {
+    var v = S.view;
+    if (v === 'home' || v === 'status') {
+      if (CUR) return { v: 'st', c: String(CUR), p: S.path.slice() };
+      var M = ME && ME.map, f = M ? mapFocus() : null;
+      return { v: 'map', ar: M ? mapAr(M) : '', d: M ? mapDep(M) : '', ch: f ? f.chain.map(function (c) { return c.key; }) : [] };
+    }
+    return { v: v };
+  }
+  function lvCmp(x, y) { var n = Math.min(x.length, y.length); for (var i = 0; i < n; i++) if (x[i] !== y[i]) return 'swap'; return x.length === y.length ? 'same' : x.length < y.length ? 'down' : 'up'; }
+  /** a → b の移り方: up／down／same／swap（同じ段のほかの物）／scope（見る範囲）／other（別の画面） */
+  function plRel(a, b) {
+    if (!a || !b) return 'other';
+    if (a.v === 'st' && b.v === 'st') return a.c !== b.c ? 'swap' : lvCmp(a.p, b.p);
+    if (a.v === 'map' && b.v === 'map') return a.ar !== b.ar || a.d !== b.d ? 'scope' : lvCmp(a.ch, b.ch);
+    if ((a.v === 'map' || a.v === 'dept') && b.v === 'st') return 'down';
+    if (a.v === 'st' && b.v === 'map') return 'up';
+    return 'other';
+  }
+  /** 上がる先の段 t の覚え: 履歴を新しい方から、t の下の段（掘り下げた先）にいた間だけたどり、t にいたときの1つ（見ていた物と高さ・開いていた行）。たどる途中でほかの段に出たら無し */
+  function memOf(t) {
+    for (var i = HIST.length - 1; i >= 0; i--) { var h = HIST[i], r = plRel(t, h.pl); if (r === 'same' && h.a) return h; if (r !== 'down' && r !== 'same') return null; }
+    return null;
+  }
+  var GENK = /^(#|anf$|tmx:|tma:|c3s:|dov:|an:)/;   // 画面の作りに付いた鍵（別の画面〈全店のいま ⇔ 店の画面〉では、同じ鍵でも別の物）
+  /** 段を移る。apply＝状態を替える関数・o: { nav, part, parts（その場で開く・閉じる塊）, same: 'top'（同じ段なら頭へ） } */
+  function lvMove(apply, o) {
+    o = o || {};
+    var p0 = placeOf(), a0 = ancGet() || { y: window.scrollY, ch: [] }, open0 = (S.open || []).slice(), mo0 = (S.mo || []).slice(), el0 = a0.el0;
+    pushHist(o.nav, a0);
+    apply();
+    var p1 = placeOf(), rel = plRel(p0, p1), cross = p0.v !== p1.v, cand = [], top = stickyH() + 36;
+    var tag = function (L, src) { return (L || []).filter(function (c) { return src === 'mem' || !cross || !GENK.test(c.k); }).map(function (c) { return { k: c.k, off: c.off, src: src }; }); };   // 覚え（mem）は上がる先の画面で取った物＝そのまま
+    if (rel === 'up') {
+      var mem = memOf(p1), persist = false, child = [];
+      if (p0.v === 'map' && p1.v === 'map') {   // 全店のいまの中で上がる（その場で閉じる）: いま見ている物が、閉じる箱の外なら残る
+        var gone = mo0.filter(function (k) { return (S.mo || []).indexOf(k) < 0; });
+        persist = !!el0 && !a0.click && !gone.some(function (k) { for (var bx = el0.closest('.tmx'); bx; bx = bx.parentElement && bx.parentElement.closest('.tmx')) if (bx.getAttribute('data-for') === k) return true; return false; });
+        var ck = p0.ch[p1.ch.length]; if (ck) { var ce = $$('[data-mtog]', main).filter(function (x) { return x.getAttribute('data-mtog') === ck; })[0], cr = ce ? ce.getBoundingClientRect() : null; child.push({ k: 'mt:' + ck + '|0', off: cr && cr.top >= top && cr.bottom <= window.innerHeight ? cr.top : top, src: 'child' }); }
+      } else if (p1.v === 'map') { child.push({ k: 'mt:' + p0.c + '|0', off: top, src: 'child' }, { k: 'store:' + p0.c + ':|0', off: top, src: 'child' }); }
+      if (p0.v === 'st' && p1.v === 'st') {   // 店の段: 掘り下げる前に開いていた行（覚え）／無ければ、来た段の道を開く（その中の行が、いま見ている高さに来る）
+        var all = N(), dn = p0.p.slice(p1.p.length);
+        S.open = (mem ? mem.o : dn.concat(open0)).filter(function (id, i, A) { return !!all[id] && A.indexOf(id) === i; });
+        child.push({ k: 'row:' + dn[0] + '|0', off: top, src: 'child' });
+      }
+      if (a0.click || persist) cand = tag(a0.ch, a0.click ? 'click' : 'keep');
+      if (mem) cand = cand.concat(tag(mem.a.ch, 'mem'));
+      else if (!a0.click && !persist) cand = cand.concat(tag(a0.vis, 'keep'));   // 覚えが無い: 画面に見えている行・札を先に
+      cand = p1.v === 'map' ? cand.concat(child, tag(a0.ch, 'keep')) : cand.concat(tag(a0.ch, 'keep'), child);
+    } else if (rel !== 'other') cand = tag(a0.ch, a0.click ? 'click' : 'keep');
+    var how = { lv: rel, cross: cross, anc: { ch: cand }, same: o.same, fb: (rel === 'down' && cross) || rel === 'other' ? 'top' : rel === 'same' && o.same ? 'top' : 'keep' };
+    ANC.lv = rel;
+    if (o.part && redraw(o.part)) { NAV0 = null; if (o.parts) o.parts.forEach(function (p) { if (p === 'blk-mai') maiRedraw(); else redraw(p); }); pbar(); lvLand(how); return; }
+    render(how);
+  }
+  /** 段を移った・戻ったあと: 見ていた物を同じ高さに置き、光らせる（行・札）。置けなければ、戻るは前の位置・別の画面へ下がるは頭へ */
+  function lvLand(how) {
+    if (how.lv === 'same' && how.same === 'top') { glide(0); return; }   // 同じ段の名前（全店のいまで何も開いていないときの「全店のいま」）: 頭へ（前と同じ）
+    var k = how.anc && how.anc.ch && how.anc.ch.length ? ancPut(how.anc, how.ren) : '';
+    if (k) { if ((how.lv === 'up' || how.lv === 'down') && /^(row|mt|store|drill):/.test(k) && ANCEL) flash(ANCEL); }
+    else if (how.y != null) glide(how.y);
+    else if (how.fb === 'top') glide(0);
+    if (how.msg) toast(how.msg);
+  }
+  function flash(el) { el.classList.remove('landed'); void el.offsetWidth; el.classList.add('landed'); setTimeout(function () { el.classList.remove('landed'); }, 1700); }
   /** 開いていた「くわしく」（描き直しても開いたまま）。鍵＝id か、題の頭の字＋何番目 */
   function detKey(d, cnt) {
     if (d.id && d.id.indexOf('dovtb') === 0) { var dv = d.closest('.dov'); return 'dovtb:' + (dv ? dv.getAttribute('data-dovsk') : ''); }
@@ -1327,7 +1448,7 @@ var STORE_ORDER = [
   /** 札を押したとき（曜日・時間帯の店の札・下の段の札）: その札のすぐ下だけを足す・外す（往復 0・描くのは開いた中だけ）。描いた札の表に無ければ、塊ごと描き直す */
   function tmFast(b, key, mo) {
     var r = TMN[key]; if (!r || !b || !b.isConnected) return false;
-    pushHist(); S.mo = mo; NAV0 = null;
+    var a = pushHist(); S.mo = mo; NAV0 = null;
     var O = {}; mo.forEach(function (x) { O[x] = 1; });
     var open = !!O[key], nx = b.nextElementSibling;
     if (nx && nx.classList.contains('tmx') && nx.getAttribute('data-for') === key) nx.remove();
@@ -1336,6 +1457,7 @@ var STORE_ORDER = [
     var ar = b.querySelector('.ar'); if (ar) ar.textContent = open ? '▼' : '▶';
     if (S.an === 'tm') maiRedraw();   // s1125a: AI のコメントを、いま開いている（選んでいる）立体に合わせる
     c3TipHide(); setBack(); pbar(); fhSchedule();
+    if (a && a.click) ancPut(a);   // s1127c: 押した札は動かない（上の AI のコメントの長さが替わっても・前は 24px ずれた）。形の計算は書き終わってから1回
     return true;
   }
   /** 店の木の節 → 札の形（中分類より下）。木が届いていなければ、待ちの印 */
@@ -1408,7 +1530,7 @@ var STORE_ORDER = [
         var mx = 0; list.forEach(function (x) { if (x.H) x.H.forEach(function (r) { r.forEach(function (v) { if (isFinite(v) && v > mx) mx = v; }); }); });
         var ast = tmStat(o.H, hrs), actx = { k: k, hrs: hrs, max: S.mts ? undefined : mx, lv: 1 }, aU = C3R['tma:' + o.a.nm];
         if (m === 'u') { actx.ur = tmUpCtx(list, actx, 1).ur; actx.uref = aU && upMat(aU) ? { U0: aU.U0, hi: upHi(aU) } : null; actx.urefNm = o.a.nm + '全体'; actx.ukid = true; }
-        top += '<div class="tmx"><div class="tmxh">▼ ' + esc(o.a.nm) + 'の部門（1店あたり・同じ目盛り）</div><div class="tmgrid">' + list.map(function (x) { x.cmp = tmCmpTxt(x.H ? tmStat(x.H, hrs) : null, ast, o.a.nm + '全体', u, true); return tmTile(x, actx, O); }).join('') + '</div>' +
+        top += '<div class="tmx" data-for="' + esc(key) + '"><div class="tmxh">▼ ' + esc(o.a.nm) + 'の部門（1店あたり・同じ目盛り）</div><div class="tmgrid">' + list.map(function (x) { x.cmp = tmCmpTxt(x.H ? tmStat(x.H, hrs) : null, ast, o.a.nm + '全体', u, true); return tmTile(x, actx, O); }).join('') + '</div>' +
           '<div class="hint lim">エリアの見方は部門まで（エリアの中分類・クラスの数は無い）。中分類 → クラスは、下の店の札から掘れます。</div></div>';
       });
     }
@@ -1488,7 +1610,7 @@ var STORE_ORDER = [
   }  function storeName(code) { return (ME.names && ME.names[code]) || (DATA[code] && (DATA[code].sum || DATA[code].tree) ? (DATA[code].sum || DATA[code].tree).meta.st.nm : '店 ' + code); }
   function viewNode(n) {
     var st = meta().st, h = '', hq = ME.role === 'hq' || ME.role === 'admin';
-    h += '<h1 class="vt" id="lvtop">' + esc(n.lv === 0 ? n.n + 'のいま' : n.n) + '<small>' + esc(LVNM[n.lv]) + '｜' + esc(st.ar || '') + '・' + esc(st.ty || '') + (n.lv ? '｜' + esc(st.nm) : '') + '</small>' +
+    h += '<h1 class="vt vtn" id="lvtop">' + esc(n.lv === 0 ? n.n + 'のいま' : n.n) + '<small>' + esc(LVNM[n.lv]) + '｜' + esc(st.ar || '') + '・' + esc(st.ty || '') + (n.lv ? '｜' + esc(st.nm) : '') + '</small>' +
       (hq && n.lv === 0 ? '<button type="button" class="hbtn" data-view="home-map" style="margin-left:auto">← 全店のいまへ</button>' : '') + '</h1>';
     h += '<div class="ctl">' + deptBar() + metricBar(n) + '</div>' + duo(tiles(n), S.an === 'yo' ? aiBox(n) : anBox(n), blk('blk-dig', function () { return drill(n); })) + anFig(n) + details(n);
     return h;
@@ -1709,6 +1831,14 @@ var STORE_ORDER = [
       (nt[2] ? '「まだ分からない」' + K + 'の数は、目安にしない。' : '') + (up.length ? 'はっきり増える ' + up.slice(0, 2).map(function (o) { return o.x.n.n; }).join('・') + ' は、雨の日も切らさない。' : '');
     return [r, y, s];
   }
+  /** 下の段で同じ図を見る（s1127c・PO 11/27「いちいち上のヘッダへ行かなくても、見ている所でそのまま掘り下がる」）: 図の箱の頭に、下の段（部門・中分類）の名前。
+   *  押すと、その段の同じ図が、いま見ている高さに出る（段の移動の決まり＝lvMove）。下の段の無い物（クラスだけの中分類の下）は出さない */
+  function dnx(n) {
+    if (!hasKids(n) || !kidsReady(n)) return '';
+    var L = kids(n).filter(function (x) { return hasKids(x.n); }); if (!L.length) return '';
+    return '<div class="dsel dnx" role="group" aria-label="下の段で同じ図を見る"><span class="lb">' + esc(KIDNM[n.lv] || '下の段') + 'で同じ図を見る</span>' +
+      L.map(function (x) { var c = dcOf(x.n); return '<button type="button" data-drill="' + esc(x.id) + '"' + (c ? ' style="--dbg:' + c[0] + ';--dac:' + c[1] + '"' : '') + ' title="' + esc(x.n.n + 'の同じ図を、この高さに出します') + '">' + (c ? '<i aria-hidden="true"></i>' : '') + esc(x.n.n) + ' ▸</button>'; }).join('') + '</div>';
+  }
   /** 選んだ分析の「この段の図」（掘り下げの下・閉じない） */
   function anFig(n) {
     if (S.an === 'yo') return '';
@@ -1734,7 +1864,7 @@ var STORE_ORDER = [
     } else if (S.an === 'tm') body = '<div class="fig2"><div class="f2b">' + LAZY.dow(n) + '</div><div class="f2a">' + LAZY.hour(n) + '</div></div>';   // 幅のある箱（1920 など）では、立体の棒を左・曜日の指数を右に並べる（s1118a・箱の幅いっぱいなのに図が真ん中に 980px だった）
     else body = LAZY[{ ad: 'ad', md: 'md', ls: 'loss' }[S.an]](n);
     var hq = ME && (ME.role === 'hq' || ME.role === 'admin'), rep = { wx: 'WEATHER/w-s4', ls: 'WEATHER/l-s0', tm: 'WEATHER/u-s1n' }[S.an];   // 広告・52週MD は LAZY.ad・md の中に、結果票の章へ飛ぶ口（admdLinks）
-    return '<h2 class="sec" id="anfig">' + esc(n.n) + 'の' + esc(AN[S.an]) + ' — この段の図</h2><div class="box anf">' + body +
+    return '<h2 class="sec" id="anfig">' + esc(n.n) + 'の' + esc(AN[S.an]) + ' — この段の図</h2><div class="box anf">' + dnx(n) + body +
       (hq && rep ? '<p class="hint">' + extA('reports/#/' + rep, '全店の図とグラフは、分析レポートで見られます（本部だけ・新しいタブ）') + '</p>' : '') + '</div>';
   }
   function aiBox(n) {
@@ -3485,17 +3615,16 @@ var STORE_ORDER = [
     var path = dep ? ['S', dep] : ['S'], T = treeOf(code);
     if (dep && T && T.N[dep] && T.N[dep].lv > 1) { path = []; for (var x = dep, g = 0; x && T.N[x] && g++ < 8; x = T.N[x].p) if (T.N[x].lv !== 3) path.unshift(x); }   // s1125a: 中分類・クラスから開くときは、その段まで（AI のコメントの次の一手）
     if (code === CUR && S.view === 'status' && S.path.join() === path.join()) return;
-    pushHist();
-    useStore(code); S.view = 'status'; S.path = path; S.open = [];
-    render({ top: true });
+    lvMove(function () { useStore(code); S.view = 'status'; S.path = path; S.open = []; });   // s1127c: 店の画面へ下がる（同じ行が無ければ頭から）
     ensureTree();   // 要約で先に描き、木は裏で受け取る（掘る・戻るは往復 0）
   }
+  /** 下の段へ（「〇〇だけを大きく開く」・「下の段で同じ図を見る」・部門ごと → 店のいま）。s1127c: 押した物とそのまわり（同じ分類の行・同じ図）を同じ高さに（前は段の頭へ送っていた） */
   function drillTo(id) {
     if (!N()[id]) { ensureTree(); toast('読み込んでいます…'); return; }
     var p = [], x = id;
     while (x) { p.unshift(x); var n = N()[x]; x = n && n.p; if (x && N()[x] && N()[x].lv === 3) x = N()[x].p; }   // 小分類は段にしない（中分類の一覧の区切り）
     if (!hasKids(N()[id])) { toast(N()[id].n + 'は、いちばん下の段です'); return; }
-    go({ view: 'status', path: p }, { land: true });
+    lvMove(function () { S.view = 'status'; S.path = p; S.open = []; });
   }
   function onFail(r) {
     if (r && r.auth) { showGate(r.error || 'ログインの期限が切れました。もう一度ログインしてください。', true, AUTH.login); return; }
@@ -3507,14 +3636,7 @@ var STORE_ORDER = [
   function land(how) {
     if (how.keep) return;
     if (how.y != null) { glide(how.y); if (how.msg) toast(how.msg); return; }
-    if (how.land) {
-      var top = $('#lvtop'), dig = $('#dig'); if (!top) return;
-      var y = window.scrollY + top.getBoundingClientRect().top - stickyH() - 8;
-      if (dig) { var dy = window.scrollY + dig.getBoundingClientRect().top; if (dy - y > window.innerHeight - 200) y = dy - (window.innerHeight - 200); }
-      glide(y); var tl = $('.tiles'); if (tl) { tl.classList.remove('landed'); void tl.offsetWidth; tl.classList.add('landed'); }
-      return;
-    }
-    if (how.top) glide(0);
+    if (how.top) glide(0);   // 別の画面の頭へ（段の移動は lvLand）
   }
   var gl = 0, glT = 0, glStop = null;
   function glide(y) {
@@ -3629,6 +3751,7 @@ var STORE_ORDER = [
       if (e.target.closest('.guide2') && gdClick(e)) return;   // 利用ガイドの中（地図の箱・見たいこと・この画面へ）
       if (narrowNav() && e.target.closest('#sideapps a')) sideOpen(false);
       var b = e.target.closest('button,[role="button"]'); if (!b) return;
+      LCLK = main.contains(b) ? { el: b, t: performance.now() } : null;   // s1127c: 本文の中で押した物＝見ていた所（段を移っても、押した物とそのまわりを同じ高さに）
       var ds = b.dataset;
       if (ds.close) closeDlg();
       if (ds.hit != null) { useHit(+ds.hit); return; }
@@ -3645,13 +3768,14 @@ var STORE_ORDER = [
       if (b.id === 'fromchip') { fromBack(); return; }
       if (b.id === 'guidebtn') { openGuide(); return; }
       if (ds.sx) { if (narrowNav()) sideOpen(false); sideGo(ds.sx); return; }
-      if (b.id === 'upbtn') { if (S.path.length > 1) go({ view: 'status', path: S.path.slice(0, -1) }, { land: true }); return; }
+      if (b.id === 'upbtn') { if (S.path.length > 1) { var up1 = S.path.slice(0, -1); lvMove(function () { S.view = 'status'; S.path = up1; }); } return; }   // 1段上へ: 段の移動の決まり（s1127c）
       if (b.id === 'acctbtn') { $('#acctmenu').classList.toggle('on'); acctFit(); return; }
       if (b.id === 'logout') { AUTH.logout(); return; }
       if (ds.lens) {   // 左のサイドの画面の木＝タブ（来た所の札は消す）。本文の中の「〇〇を開く」は、来た所の札を出す
         var inSide = !!b.closest('#side'); if (inSide && narrowNav()) sideOpen(false);
         if (ds.lens === 'guide') { openGuide(); return; }
-        if (ds.lens === 'home') go({ view: 'home', path: ['S'] }, { top: true, nav: inSide ? 'tab' : '' }); else go(ds.lens === 'dept' ? { view: 'dept', dmo: [] } : { view: ds.lens }, { top: true, nav: inSide ? 'tab' : '' }); return;   // 部門ごとの「店ごとの違い」は、閉じた形から（全店のいまで開いた店の行を持ち込まない＝開いたとたんに店の木を受け取らない）
+        if (ds.lens === 'home' && CUR && (S.view === 'home' || S.view === 'status') && S.path.length > 1) lvMove(function () { S.view = 'home'; S.path = ['S']; }, { nav: inSide ? 'tab' : '' });   // s1127c: 店の部門・中分類から「いまの様子」＝店の段へ上がる（段の移動の決まり）
+        else if (ds.lens === 'home') go({ view: 'home', path: ['S'] }, { top: true, nav: inSide ? 'tab' : '' }); else go(ds.lens === 'dept' ? { view: 'dept', dmo: [] } : { view: ds.lens }, { top: true, nav: inSide ? 'tab' : '' }); return;   // 部門ごとの「店ごとの違い」は、閉じた形から（全店のいまで開いた店の行を持ち込まない＝開いたとたんに店の木を受け取らない）
       }
       if (ds.view === 'home-map') { if (narrowNav()) sideOpen(false); mapRoot(); return; }
       if (ds.view) { go({ view: ds.view }, { top: true }); return; }
@@ -3678,7 +3802,7 @@ var STORE_ORDER = [
       if (ds.dovt) { dovToggle(b); return; }   // s1125a: 曜日ごとに重ねた大きな図を、すぐ下に開く・閉じる（往復 0・図だけ）
       if (ds.dovp) { var dve = b.closest('.dov'); if (dve) dovSetPin(dve, ds.dovp); return; }   // 同: 線・まとまりを強めたまま（もう一度押すと戻す）
       if (ds.c3rot != null) { var dr = +ds.c3rot; C3.yaw = dr ? Math.max(-80, Math.min(80, C3.yaw + dr)) : C3.YAW0; c3Redraw(); return; }   // 立体の棒を回す（図だけ描き直す・往復 0）
-      if (ds.dsel) { if ((S.path.length > 1 ? S.path[1] : 'S') !== ds.dsel || S.path.length > 2) go({ view: 'status', path: ds.dsel === 'S' ? ['S'] : ['S', ds.dsel] }, { keep: true }); return; }   // 見る範囲（部門）: 分析の見方はそのまま、範囲だけ替える
+      if (ds.dsel) { if ((S.path.length > 1 ? S.path[1] : 'S') !== ds.dsel || S.path.length > 2) { var dp = ds.dsel === 'S' ? ['S'] : ['S', ds.dsel]; lvMove(function () { S.view = 'status'; S.path = dp; }); } return; }   // 見る範囲（部門）: 分析の見方はそのまま、範囲だけ替える（段の移動の決まり・押したチップは動かない）
       if (ds.drill) { drillTo(ds.drill); return; }
     });
     document.addEventListener('keydown', function (e) {
