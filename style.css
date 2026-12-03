@@ -830,6 +830,8 @@ a.chip:hover{background:var(--brand2);border-color:var(--brand)}
 .guide2 .mk-c3lg .sw i{display:inline-block;width:14px;height:11px;border-radius:2px;border:1px solid rgba(15,23,42,.18)}
 .guide2 .mk-c3lg .sw.x b{color:#7a2a55}
 .guide2 .mk-c3lg i.pk{display:inline-block;width:13px;height:9px;border:2px solid #0b2f66;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.guide2 .mk-c3lg i.lo{display:inline-block;width:10px;height:10px;border-radius:50%;background:#fff;border:1.5px solid rgba(31,95,174,.5);margin-right:4px;vertical-align:-1px}
+.guide2 .mk-c3lg i.hd{display:inline-block;width:20px;height:0;border-top:3px dashed #e35d14;margin-right:4px;vertical-align:3px}
 .guide2 .mk-c3lg i.hf{display:inline-block;width:9px;height:9px;background:#0f766e;transform:rotate(45deg);margin-right:6px;border:1px solid #fff;box-shadow:0 0 0 1px #0f766e}
 .guide2 .mk-c3x{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-start}
 .guide2 .mk-tip{display:inline-grid;grid-template-columns:auto auto;gap:1px 10px;align-items:baseline;background:rgba(31,41,51,.84);color:#fff;font-size:13px;line-height:1.4;padding:6px 10px 7px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.2);align-self:flex-start;max-width:100%}
@@ -971,6 +973,11 @@ h2.sec small.stop,h3.mh small.stop{display:inline-block;font-size:12.5px;font-we
 .c3k.up1{margin-top:2px}
 .c3cap{font-size:13.5px;font-weight:700;color:#334155;margin:8px 0 2px}
 .c3.c3up{padding-bottom:8px}
+/* 12/02 s1202a: 客単価の点と線の立体（横＝時刻・奥＝曜日・高さ＝客単価・目盛りは 0 からでない）。回す・札は立体の棒と同じ */
+.c3s .c3w g[data-u]{cursor:pointer}
+.c3lg.u3lg b{color:#0f172a}
+.c3lg i.lo{display:inline-block;width:10px;height:10px;border-radius:50%;background:#fff;border:1.5px solid rgba(31,95,174,.5);margin-right:4px;vertical-align:-1px}
+.c3lg i.hd{display:inline-block;width:20px;height:0;border-top:3px dashed #e35d14;margin-right:4px;vertical-align:3px}
 .c3tip span.lo,.c3tip em.lo{color:#fde68a}
 .c3m g.hot circle.v{stroke:#0f172a;stroke-width:2.2}
 table.t td.ulo{color:#94a3b8}
@@ -1229,4 +1236,4 @@ body.beedemo{overflow:hidden}
 /* s1127c: 店の画面の題は、どの段でも同じ高さ（店の段だけ「← 全店のいまへ」が付く・段を移っても、その下の物が動かない） */
 h1.vt.vtn{min-height:38px}
 
-:root{--css-build:"status-web-2026-11-27c"}
+:root{--css-build:"status-web-2026-12-02a"}

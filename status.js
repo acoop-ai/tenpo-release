@@ -1510,8 +1510,8 @@ var STORE_ORDER = [
     var areas = M.areas.map(function (a) { var x = a.co ? mapPick(a.co, d) : null; return { a: a, H: x ? hmMat(x.hm, k) : null, A: x ? hmMat(x.hm, 'a') : null, C: x ? hmMat(x.hm, 'c') : null, X: x && m !== 'u' && xMapOk(M) ? hmMat(x.hm, 'x' + k) : null, XQ: x ? hmMat(x.hm, 'xq') : null, n: x ? x.hn : 0 }; }).filter(function (o) { return o.H; });
     var amax = 0; areas.forEach(function (o) { o.H.forEach(function (r) { r.forEach(function (v) { if (isFinite(v) && v > amax) amax = v; }); }); });
     var axl = areas.some(function (o) { return o.X; });   // s1124b: うち値引き（地図の hm の xa・xq・xc）があるか
-    var top = '<h3 class="mh" id="tmareas">エリアの比較 — ' + esc(nm0) + 'の曜日 × 時刻（1店あたり・1日あたり・' + u + '）<small>首都圏と北関東を同じ目盛りで（棒の高さが同じなら同じ数）</small></h3>' +
-      (m === 'u' ? '<p class="hint">見る数が「単価」のときは、時間帯ごとの' + (d ? '1人あたり売上' : '客単価') + '（売上 ÷ ' + (d ? '買った人の数' : '来客数') + '）の折れ線を主に、その下に売上の立体の棒（客単価の元の数）を出します。' + (d ? '1人あたり売上' : '客単価') + 'は率なので、値引きの分は積みません（値引きは、見る数を「売上・販売数・来客数」にすると見られます）。</p>' : '') + (m === 'u' ? '' : c3Btns() + c3Legend({ nm: nm0, X: axl, xnm: xNm(k, lv) }, '左右とも同じ目盛り') + (axl ? '' : c3XNote({ xno: 'none' })));
+    var top = '<h3 class="mh" id="tmareas">エリアの比較 — ' + esc(nm0) + 'の曜日 × 時刻（1店あたり・1日あたり・' + u + '）<small>首都圏と北関東を同じ目盛りで（' + (m === 'u' ? '点と棒' : '棒') + 'の高さが同じなら同じ数）</small></h3>' +
+      (m === 'u' ? '<p class="hint">見る数が「単価」のときは、時間帯ごとの' + (d ? '1人あたり売上' : '客単価') + '（売上 ÷ ' + (d ? '買った人の数' : '来客数') + '）を主に、点と線の立体（横＝時刻・奥＝曜日・高さ＝' + (d ? '1人あたり売上' : '客単価') + '）と折れ線（平日・土日祝の2本）で出し、その下に売上の立体の棒（客単価の元の数）を出します。' + (d ? '1人あたり売上' : '客単価') + 'は率なので、値引きの分は積みません（値引きは、見る数を「売上・販売数・来客数」にすると見られます）。</p>' : '') + (m === 'u' ? (areas.length ? c3Btns('u') : '') : c3Btns() +c3Legend({ nm: nm0, X: axl, xnm: xNm(k, lv) }, '左右とも同じ目盛り') + (axl ? '' : c3XNote({ xno: 'none' })));
     var aos = areas.map(function (o) { return { H: o.H, hrs: hrs, A: o.A, C: o.C, mul: o.n, q: 0.1 }; }), aur = upRangeOf(aos, 'g'), aurs = upRangeOf(aos, false);   // 客単価の折れ線: 左右とも同じ目盛り（いつもの2本・曜日ごとの小さな図）
     top += '<div class="tmpair">' + areas.map(function (o) {
       var key = 'tma:' + o.a.nm, on = arn === o.a.nm;
@@ -2246,8 +2246,9 @@ var STORE_ORDER = [
     return '<p class="hint xno">' + (o.xno === 'cust' ? 'この段は、値引きの品を買った人数を出せません（明細にレシートの番号が無い期間があるため）。人数のときは、値引きの分を積んでいません（0 ではありません）。' : '値引きの数は、まだこの中身に入っていません（0 ではありません）。') + '</p>';
   }
   /** 図の向きを変える釦（回すのは大きな立体だけ・小さな立体は向きを変えない） */
-  function c3Btns() {
-    return '<div class="c3b" role="group" aria-label="図の向き"><button type="button" data-c3rot="-15">↺ 左へ回す</button><button type="button" data-c3rot="0">はじめの向き</button><button type="button" data-c3rot="15">右へ回す ↻</button><span class="hint c3h-pc" style="margin:0">マウスで図を左右に引いても回せます。棒にマウスを置くと数の札が出ます</span><span class="hint c3h-sp" style="margin:0">図は指で横に送れます。棒を押すと数の札が出ます</span></div>';
+  function c3Btns(pt) {   // pt＝'u'（客単価の点と線の立体のそば）は「点」と書く
+    var m = pt === 'u' ? '点' : '棒';
+    return '<div class="c3b" role="group" aria-label="図の向き"><button type="button" data-c3rot="-15">↺ 左へ回す</button><button type="button" data-c3rot="0">はじめの向き</button><button type="button" data-c3rot="15">右へ回す ↻</button><span class="hint c3h-pc" style="margin:0">マウスで図を左右に引いても回せます。' + m + 'にマウスを置くと数の札が出ます</span><span class="hint c3h-sp" style="margin:0">図は指で横に送れます。' + m + 'を押すと数の札が出ます</span></div>';
   }
   /** 棒に合わせたときの札（PO 11/17「各柱をホバーした時に、データが出ると…透過カードで」）: 図の数から出せる物だけ。札は1つを使い回す（受け口は document に1つ） */
   var C3TIP = { el: null, g: null, raf: 0, ev: null };
@@ -2312,7 +2313,7 @@ var STORE_ORDER = [
     return 'うち' + esc(o.xnm) + '（棒の下の桃色）は、ふだんの1日の <b>' + esc(num(st.p * 100, 1)) + '%</b>' + (st.best ? '・割合がいちばん高いのは <b>' + esc(c3RowNm(o, st.best.k)) + 'の ' + o.hrs[st.best.j] + '時</b>（' + esc(num(st.best.p * 100, 0)) + '%）' : '') + '。';
   }
   /** 回したときの描き直し: 大きな立体だけ（小さな立体は向きを変えない＝行が多くても重くならない） */
-  function c3Redraw() { c3TipHide(); $$('.c3s .c3v').forEach(function (v) { var e = v.closest('.c3s'), k = e.getAttribute('data-c3'); v.innerHTML = c3Svg(k ? C3R[k] : C3.d); }); }   // 客単価の折れ線（c3u）は、はじめの向きの時刻の位置のまま（描き直さない）
+  function c3Redraw() { c3TipHide(); $$('.c3s .c3v').forEach(function (v) { var e = v.closest('.c3s'), k = e.getAttribute('data-c3'); v.innerHTML = c3Svg(k ? C3R[k] : C3.d); }); $$('.c3s .u3v').forEach(function (v) { var e = v.closest('.c3s'), k = e.getAttribute('data-c3'); v.innerHTML = u3Svg(k ? C3R[k] : C3.d); }); }   // 客単価の点と線の立体（u3v）も同じ向きに。客単価の折れ線（c3u）は、はじめの向きの時刻の位置のまま（描き直さない）
   // ── 時間帯ごとの客単価（s1124a・PO 11/24「また擬似３Dの画面、時間帯ごとの客単価もでますか？」）: 曜日 × 時刻の 売上 ÷ 来客数（部門より下は 買った人の数＝1人あたり売上）を、
   //   曜日ごとの折れ線にして、立体の棒のすぐ下に置く。時刻の位置は、立体の図（はじめの向き）の時刻の目盛りと同じ計算（c3Geo）。見る数が「単価」のときは、折れ線を主（上）に。
   //   来客が少ない時刻＝期間の来客の計（1日あたりの来客 × その行の日数 × 店の数）が UP_LOW 人未満: 点を薄く（枠だけ）・線を点線に・札に「来客が少ない時刻」。
@@ -2417,6 +2418,96 @@ var STORE_ORDER = [
     var every = nar ? 3 : g.lab0 === 'short' ? 3 : (g.J > 9 ? 2 : 1), hl = '';
     for (var q = 0; q < g.J; q++) { if (q % every && q !== g.J - 1) continue; hl += '<text x="' + hx(j1 + q).toFixed(1) + '" y="' + (base + fz * 1.35).toFixed(1) + '" font-size="' + fz.toFixed(1) + '" text-anchor="middle" fill="#334155">' + hrs[j1 + q] + '時</text>'; }
     return '<svg class="c3u" viewBox="0 0 ' + W + ' ' + HH + '" width="100%" role="img" aria-label="' + esc('平日と土日祝の、時間帯ごとの' + upNm(o) + 'の折れ線（点に矢印を合わせると数）') + '">' + s + ln + dots + lb + hl + '</svg>';
+  }
+  // ── 客単価の点と線の立体（s1202a・PO 12/02「4つの見る数すべてが 2D と 3D の両方で見られるように」→ 選んだ形＝「点と線の立体」）:
+  //   曜日ごとの客単価の折れ線を奥へ並べる（横＝時刻・奥＝曜日・高さ＝客単価）。率なので棒にはしない（PO 11/24・認知の決まり5）。
+  //   時刻の並び・曜日の奥行き・床・回し方は立体の棒と同じ（c3Geo と同じ計算・同じ C3.yaw）。高さの目盛りは 0 から始めない（曜日ごとの点の 2〜98% をきりのよい幅に・どの行も同じ目盛り・奥の壁に目盛りの数字＝認知の決まり4）。
+  //   来客の少ない時刻は白い薄い点と薄い点線（折れ線と同じ決まり）・色は曜日の色（DOWC）・祝日の行は点線。札は折れ線と同じ（upTipText・曜日の行）
+  function u3Geo(o, yawDeg) {
+    if (!upMat(o)) return null;
+    var b = c3GeoC(o, C3.YAW0); if (!b) return null;   // 時刻の並び（j0・J）は立体の棒と同じ
+    var R = o.URS || upRangeOf([o], false); if (!R || !(R.hi > R.lo)) return null;
+    var op = o.opt || {}, U = o.U, LO = o.LO, A = o.A || o.H, D = U.length, j0 = b.j0, J = b.J, nar = window.innerWidth < 760, WE = c3We(D), RL = D === 3 ? RL3 : DOW8;
+    var yaw = yawDeg * Math.PI / 180, c = Math.cos(yaw), s = Math.sin(yaw), dk = 0.66, Hmax = 4.4, G = 2.0;   // 高さは棒（2.9）より高く＝客単価の小さな差が見える（奥行き・時刻の間は棒と同じ）
+    var cx0 = (J - 1) / 2, gyOf = function (k) { return k * G - (D - 1) * G / 2; };
+    var P = function (gx, gy, z) { return [gx * c - gy * s, -(gx * s + gy * c) * dk - z]; };
+    var zOf = function (v) { return (Math.max(R.lo, Math.min(R.hi, v)) - R.lo) / (R.hi - R.lo) * Hmax; };
+    var pts = [], rows = [], top = null;
+    U.forEach(function (r, k) {
+      var pk = -1, a = 0, cc = 0;
+      for (var j = j0; j < j0 + J; j++) {
+        var av = A[k] && A[k][j], cv = o.C[k] && o.C[k][j]; if (isFinite(av) && isFinite(cv)) { a += av; cc += cv; }
+        var v = r[j]; if (!isFinite(v)) continue;
+        var p = { k: k, j: j, v: v, lo: !!LO[k][j], gx: j - j0 - cx0, gy: gyOf(k), z: zOf(v) }; pts.push(p);
+        if (!p.lo && (pk < 0 || v > r[pk])) pk = j;
+        if (!p.lo && (!top || v > top.v)) top = p;
+      }
+      rows.push({ k: k, pk: pk, u: a > 0 && cc > 0 ? a * 1000 / cc : NaN });   // その曜日の1日の客単価（売上の計 ÷ 来客の計）
+    });
+    if (!pts.length) return null;
+    var fx0 = -cx0 - 0.7, fx1 = cx0 + 0.7, fy0 = gyOf(0) - 1.2, fy1 = gyOf(D - 1) + 0.6, bx = [];
+    [[fx0, fy0], [fx1, fy0], [fx1, fy1], [fx0, fy1]].forEach(function (q) { bx.push(P(q[0], q[1], 0), P(q[0], q[1], Hmax + 0.5)); });   // 枠は目盛りの上まで（どの店・どの向きでも同じ形の箱）
+    var xs = bx.map(function (p) { return p[0]; }), ys = bx.map(function (p) { return p[1]; });
+    var minx = Math.min.apply(null, xs), maxx = Math.max.apply(null, xs), miny = Math.min.apply(null, ys), maxy = Math.max.apply(null, ys);
+    var lab0 = op.lab || 'full', W = op.W || 980, fz = nar && !op.W ? 14 * W / 500 : 14, pad = 22, side = s < 0 ? 'L' : 'R';
+    var LB = lab0 === 'short' ? fz * 6.4 : nar ? fz * 5.2 : fz * 14, RB = fz * 4.6;   // 曜日の札＝奥の行と重ならない側・目盛りの数字＝その反対の側
+    var sc = Math.min((W - pad * 2 - LB - RB) / (maxx - minx), (op.hpx || (nar ? 680 : 580)) / (maxy - miny)), HH = Math.round((maxy - miny) * sc + pad * 2 + fz * 1.6);
+    var ox = (side === 'L' ? pad + LB : pad + RB) + ((W - pad * 2 - LB - RB) - (maxx - minx) * sc) / 2, oy = pad + fz * 0.4;
+    var T = function (p) { return [(ox + (p[0] - minx) * sc).toFixed(2), (oy + (p[1] - miny) * sc).toFixed(2)]; };   // 位置は 0.01px まで（点の高さから客単価を 1円まで読み戻せる）
+    return { R: R, D: D, nar: nar, WE: WE, RL: RL, j0: j0, J: J, Hmax: Hmax, cx0: cx0, gyOf: gyOf, P: P, zOf: zOf, pts: pts, rows: rows, top: top, fx0: fx0, fx1: fx1, fy0: fy0, fy1: fy1, lab0: lab0, W: W, fz: fz, side: side, HH: HH, T: T };
+  }
+  function u3GeoC(o, yawDeg) { if (yawDeg !== C3.YAW0) return u3Geo(o, yawDeg); if (o._u0 === undefined) o._u0 = u3Geo(o, yawDeg); return o._u0; }   // はじめの向きの形は、図の元ごとに1回だけ数える（凡例と図で使い回す）
+  function u3Svg(o) {
+    o = o || C3.d; var g = o && u3GeoC(o, C3.yaw); if (!g) return '';
+    var P = g.P, T = g.T, fz = g.fz, k1 = fz / 14, D = g.D, R = g.R, hrs = o.hrs, U = o.U, LO = o.LO, xy = function (p) { return T(p).join(','); };
+    var poly = function (a, fill, st) { return '<polygon points="' + a.map(xy).join(' ') + '" fill="' + fill + '"' + st + '/>'; };
+    var out = poly([P(g.fx0, g.fy0, 0), P(g.fx1, g.fy0, 0), P(g.fx1, g.fy1, 0), P(g.fx0, g.fy1, 0)], '#f4f7fb', ' stroke="#d5dde8" stroke-width="1"');
+    for (var k = 0; k < D; k++) { var a = T(P(g.fx0, g.gyOf(k), 0)), b = T(P(g.fx1, g.gyOf(k), 0)); out += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="' + (g.WE(k) ? '#f1d3b3' : '#cfdcef') + '" stroke-width="1.5"/>'; }
+    // 奥の壁と目盛り（0 からでない幅・端に数字）
+    out += poly([P(g.fx0, g.fy1, 0), P(g.fx1, g.fy1, 0), P(g.fx1, g.fy1, g.Hmax), P(g.fx0, g.fy1, g.Hmax)], '#f8fafc', ' class="u3wall" stroke="#dbe3ee" stroke-width="1"');
+    var lab = '', sx = g.side === 'L' ? g.fx1 : g.fx0, dx = (g.side === 'L' ? 1 : -1) * fz * 0.45;
+    for (var t = R.lo; t <= R.hi + 1e-6; t += R.st) {
+      var z = g.zOf(t), w0 = T(P(g.fx0, g.fy1, z)), w1 = T(P(g.fx1, g.fy1, z)), e = T(P(sx, g.fy1, z));
+      out += '<line class="u3g" data-t="' + t + '" x1="' + w0[0] + '" y1="' + w0[1] + '" x2="' + w1[0] + '" y2="' + w1[1] + '" stroke="#dbe3ee" stroke-width="' + k1.toFixed(2) + '"/>';
+      lab += '<text class="u3t" data-t="' + t + '" x="' + (+e[0] + dx).toFixed(1) + '" y="' + (+e[1] + fz * 0.35).toFixed(1) + '" font-size="' + (fz * 0.86).toFixed(1) + '" text-anchor="' + (g.side === 'L' ? 'start' : 'end') + '" fill="#64748b" paint-order="stroke" stroke="#fff" stroke-width="3">' + esc(num(t)) + '円</text>';
+    }
+    // 曜日の行（奥から描く＝手前の線と点が上に重なる）: 床へ細い線（位置を読む助け）・折れ線・点
+    for (var k2 = D - 1; k2 >= 0; k2--) {
+      var col = DOWC.ln[dovIdx(D, k2)], cd = DOWC.dk[dovIdx(D, k2)], hol = dovHoli(D, k2), st = '', ln = '', dt = '', run = [], sw = (2.4 * k1).toFixed(2);
+      var flush = function () { if (run.length > 1) ln += '<polyline class="u3l" points="' + run.join(' ') + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '" stroke-linejoin="round"' + (hol ? ' stroke-dasharray="' + (7 * k1).toFixed(1) + ' ' + (4 * k1).toFixed(1) + '"' : '') + '/>'; run = []; };
+      for (var j = g.j0; j < g.j0 + g.J - 1; j++) {   // 来客の多い区間は1本の折れ線・来客の少ない時刻にかかる区間は薄い点線
+        var va = U[k2][j], vb = U[k2][j + 1]; if (!isFinite(va) || !isFinite(vb)) { flush(); continue; }
+        var pa = xy(P(j - g.j0 - g.cx0, g.gyOf(k2), g.zOf(va))), pb = xy(P(j + 1 - g.j0 - g.cx0, g.gyOf(k2), g.zOf(vb)));
+        if (LO[k2][j] || LO[k2][j + 1]) { flush(); ln += '<polyline class="u3f" points="' + pa + ' ' + pb + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '" stroke-opacity="0.32" stroke-dasharray="' + (2.5 * k1).toFixed(1) + ' ' + (3.5 * k1).toFixed(1) + '"/>'; continue; }
+        if (!run.length) run.push(pa);
+        run.push(pb);
+      }
+      flush();
+      g.pts.forEach(function (p) {
+        if (p.k !== k2) return;
+        var f = T(P(p.gx, p.gy, 0)), h = T(P(p.gx, p.gy, p.z));
+        st += '<line class="u3s" data-j="' + p.j + '" x1="' + f[0] + '" y1="' + f[1] + '" x2="' + h[0] + '" y2="' + h[1] + '" stroke="' + col + '" stroke-opacity="' + (p.lo ? 0.14 : 0.3) + '" stroke-width="' + k1.toFixed(2) + '"/>';
+        dt += '<g data-u="1" data-k="' + p.k + '" data-j="' + p.j + '"><circle class="v" cx="' + h[0] + '" cy="' + h[1] + '" r="' + (fz * (p.lo ? 0.22 : 0.3)).toFixed(1) + '" fill="' + (p.lo ? '#fff' : col) + '" stroke="' + (p.lo ? col : cd) + '" stroke-width="' + (1.4 * k1).toFixed(2) + '" stroke-opacity="' + (p.lo ? 0.45 : 1) + '"/></g>';
+      });
+      out += '<g class="u3r" data-r="' + k2 + '">' + st + ln + dt + '</g>';
+    }
+    var every = g.nar ? 3 : g.lab0 === 'short' ? 3 : (g.J > 9 ? 2 : 1);
+    for (var q = 0; q < g.J; q++) { if (q % every && q !== g.J - 1) continue; var th = T(P(q - g.cx0, g.fy0 + 0.3, 0)); lab += '<text class="u3h" x="' + th[0] + '" y="' + (+th[1] + fz).toFixed(1) + '" font-size="' + fz.toFixed(1) + '" text-anchor="middle" fill="#334155">' + esc(hrs[g.j0 + q]) + '時</text>'; }
+    if (g.top) { var tt = T(P(g.top.gx, g.top.gy, g.top.z + 0.22)); lab += '<text x="' + tt[0] + '" y="' + tt[1] + '" font-size="' + fz.toFixed(1) + '" font-weight="800" text-anchor="middle" fill="#0b2f66" paint-order="stroke" stroke="#fff" stroke-width="4">' + esc(num(g.top.v)) + '円</text>'; }
+    var full = g.lab0 === 'full' && !g.nar;
+    g.rows.forEach(function (r) {
+      var t2 = T(P(g.side === 'L' ? g.fx0 - 0.15 : g.fx1 + 0.15, g.gyOf(r.k), 0));
+      lab += '<text x="' + t2[0] + '" y="' + (+t2[1] + fz * 0.35).toFixed(1) + '" text-anchor="' + (g.side === 'L' ? 'end' : 'start') + '" font-size="' + fz.toFixed(1) + '" fill="#475569" paint-order="stroke" stroke="#fff" stroke-width="4"><tspan font-weight="800" fill="' + (g.WE(r.k) ? '#b45309' : '#1f4f8f') + '">' + esc(g.RL[r.k]) + '</tspan>' +
+        (full && isFinite(r.u) ? ' 1日 ' + esc(num(r.u)) + '円' : '') + (r.pk >= 0 ? (full ? '・高い ' : ' ') + esc(hrs[r.pk]) + '時' : '') + '</text>';
+    });
+    return '<svg class="c3w" viewBox="0 0 ' + g.W + ' ' + g.HH + '" width="100%" role="img" aria-label="' + esc('曜日と時間帯ごとの' + upNm(o) + 'の点と線の立体（高さの目盛り ' + num(R.lo) + '〜' + num(R.hi) + '円・点に矢印を合わせると数）') + '">' + out + lab + '</svg>';
+  }
+  /** 点と線の立体の凡例（図のすぐ上）: 高さの目盛りの幅（0 からでない）・曜日の色・祝日の点線・白い点 */
+  function u3Legend(o) {
+    var g = u3GeoC(o, C3.YAW0); if (!g) return '';
+    var R = g.R, sw = function (c) { return '<i style="background:' + c + '"></i>'; };
+    var cols = g.D === 3 ? RL3.map(function (nm, k) { return '<span class="sw">' + sw(DOWC.ln[DOWC.r3[k]]) + nm + '</span>'; }).join('') : '<span class="sw">' + sw(dowGrad(0)) + '平日（月→金）</span><span class="sw">' + sw(dowGrad(1)) + '土日・祝（土→祝）</span><span><i class="hd"></i>祝日＝点線</span>';
+    return '<div class="c3lg u3lg"><span><b>点の高さ＝' + esc(upNm(o)) + '</b>（目盛り ' + esc(num(R.lo)) + '〜' + esc(num(R.hi)) + '円・0 からではありません）</span>' + cols + '<span><i class="lo"></i>白い点＝来客が少ない時刻</span><span>行の端の時刻＝いちばん高い時刻</span></div>';
   }
   // ── 曜日ごとに重ねた大きな図（s1125a・PO 11/25「これでは曜日ごとに大きく見えてません　分離しただけです　すべてのグラフを重ねて良いので、大きな一枚のグラフで表示するのです
   //   曜日祝日の違いは何か淡く色分けするか、なにかわかりやすい方法を使ってください（どちらにしてもホバーは必須ですね）」「客単価だけでなく、すべての項目でこのグラフは大きく重ねて下さい」）。
@@ -2656,7 +2747,8 @@ var STORE_ORDER = [
   function c3Body(o, part, key, pe) {
     key = key || 'd';
     var vs = part === 'u' ? '' : c3Svg(o), v = part === 'u' ? '' : '<div class="c3v">' + vs + '</div>' + (vs ? dovBtn(o, 'v', key, pe) : ''), svg = part !== 'v' && o && o.C ? upSvg(o) : '', u = svg ? upHead(o) + svg + dovBtn(o, 'u', key, pe) : '';
-    return v + u;
+    var w = part === 'u' && svg ? u3Svg(o) : '';   // s1202a: 見る数が「単価」のときは、客単価の点と線の立体（3D）を折れ線（2D）の上に
+    return v + (w ? u3Legend(o) + '<div class="u3v">' + w + '</div>' : '') + u;
   }
   function c3Cap(o) { return '<p class="c3cap">売上の立体の棒（' + esc(upNm(o || {})) + 'の元の数・横＝時刻・奥＝曜日・高さ＝売上）</p>'; }
   /** 店の札の小さな折れ線（見る数が「単価」のとき・曜日を合わせた1日の客単価・同じ一覧の札で1つの目盛り R） */
@@ -2677,7 +2769,7 @@ var STORE_ORDER = [
     return '<svg class="c3um" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc('時間帯ごとの' + upNm(o) + 'の小さな折れ線（曜日を合わせた1日・点に矢印を合わせると数）') + '">' + s + '</svg>';
   }
   /** 矢印にいちばん近い点（客単価の折れ線・28px まで）: 平日の5本の線は重なりやすいので、上に描いた点でなく、近い点を選ぶ */
-  function upNear(svg, x, y) { var best = null, bd = 28 * 28; $$('g[data-u] circle.v', svg).forEach(function (c) { var r = c.getBoundingClientRect(), dx = r.left + r.width / 2 - x, dy = r.top + r.height / 2 - y, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = c.parentNode; } }); return best; }
+  function upNear(svg, x, y) { var best = null, bd = 28 * 28, w = svg.classList.contains('c3w'); $$('g[data-u] circle.v', svg).forEach(function (c) { var r = c.getBoundingClientRect(), dx = r.left + r.width / 2 - x, dy = r.top + r.height / 2 - y, d = dx * dx + dy * dy; if (d < bd || (w && d === bd)) { bd = d; best = c.parentNode; } }); return best; }   // 同じ近さなら、折れ線は先に描いた点（平日）・点と線の立体は、あとに描いた点（手前の行＝上に見えている点）
   /** 点に合わせたときの札（客単価・売上・来客数・1日の客単価との差・来客が少ない時刻）。k＜0＝曜日を合わせた1日 */
   function upTipText(o, k, j) {
     if (!upMat(o)) return '';
@@ -2772,7 +2864,7 @@ var STORE_ORDER = [
       var up = !thin && upMat(C3.d), unm = mname('u', n);
       var xh = um ? '<p class="hint xno">' + esc(unm) + 'は率（売上 ÷ ' + cnm + '）なので、値引きの分は積みません（値引きは、見る数を「売上・販売数・' + (n.lv >= 1 ? '買った人' : '来客数') + '」にすると、棒の下の桃色で見られます）。</p>' : c3XNote(C3.d);
       var chart = thin ? '<div class="c3"><p class="hint"><span class="tg">数が少ない</span> 1時間に1点も売れない時刻が、開いている時刻の半分を超えます。時刻の形は読めないので、立体の棒と' + esc(unm) + 'の折れ線は出さず、曜日の形（1日の計）だけを出しています（数は下の「表で見る」）。</p>' + tmShape(C3.d.H, D) + '</div>'
-        : um && up ? '<div class="c3 c3up"><div class="c3s">' + c3Body(C3.d, 'u') + '</div></div><div class="c3">' + c3Cap(C3.d) + c3Btns() + c3Legend() + xh + '<div class="c3s">' + c3Body(C3.d, 'v') + '</div></div>'
+        : um && up ? '<div class="c3 c3up">' + c3Btns('u') + '<div class="c3s">' + c3Body(C3.d, 'u') + '</div></div><div class="c3">' + c3Cap(C3.d) + c3Btns() + c3Legend() + xh + '<div class="c3s">' + c3Body(C3.d, 'v') + '</div></div>'
         : '<div class="c3">' + c3Btns() + c3Legend() + xh + '<div class="c3s">' + c3Body(C3.d) + '</div>' + (C3.d.X ? '<p class="hint xdef">' + esc(XDEF) + '</p>' : '') + '</div>';
       var rows = H.map(function (r, i) {   // 数だけの表（色の濃さはやめた・PO 11/16 夜）。太字＝その曜日の峰・右に1日の計
         var pk = r.indexOf(Math.max.apply(null, r)), tot = r.reduce(function (a, v) { return a + (isFinite(v) ? v : 0); }, 0), hf = c3Half(r);
@@ -3834,9 +3926,9 @@ var STORE_ORDER = [
     // 立体の棒の札: 矢印を合わせると出る（1コマに1回）・外すと消える。指は押したときに出す
     document.addEventListener('pointermove', function (e) {
       if (e.pointerType === 'touch') return; C3TIP.ev = e; if (C3TIP.raf) return;
-      C3TIP.raf = requestAnimationFrame(function () { C3TIP.raf = 0; var ev = C3TIP.ev, uu = !c3drag && ev.target.closest && ev.target.closest('svg.c3u,svg.c3um'), g = uu ? upNear(uu, ev.clientX, ev.clientY) : !c3drag && ev.target.closest && ev.target.closest('.c3s g[data-k],.c3m g[data-k],svg.lsl g[data-lt]'); if (g) c3TipShow(g, ev.clientX, ev.clientY); else if (C3TIP.g) c3TipHide(); });   // 小さな立体（店の行）にも。指では、小さな立体は行を開く（札は大きな立体で）
+      C3TIP.raf = requestAnimationFrame(function () { C3TIP.raf = 0; var ev = C3TIP.ev, uu = !c3drag && ev.target.closest && ev.target.closest('svg.c3u,svg.c3um,svg.c3w'), g = uu ? upNear(uu, ev.clientX, ev.clientY) : !c3drag && ev.target.closest && ev.target.closest('.c3s g[data-k],.c3m g[data-k],svg.lsl g[data-lt]'); if (g) c3TipShow(g, ev.clientX, ev.clientY); else if (C3TIP.g) c3TipHide(); });   // 小さな立体（店の行）にも。指では、小さな立体は行を開く（札は大きな立体で）
     }, { passive: true });
-    document.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'touch') return; var uu = e.target.closest && e.target.closest('svg.c3u'), g = uu ? upNear(uu, e.clientX, e.clientY) : e.target.closest && e.target.closest('.c3s g[data-k],svg.lsl g[data-lt]'); if (g) c3TipShow(g, e.clientX, e.clientY); else c3TipHide(); }, { passive: true });
+    document.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'touch') return; var uu = e.target.closest && e.target.closest('svg.c3u,svg.c3w'), g = uu ? upNear(uu, e.clientX, e.clientY) : e.target.closest && e.target.closest('.c3s g[data-k],svg.lsl g[data-lt]'); if (g) c3TipShow(g, e.clientX, e.clientY); else c3TipHide(); }, { passive: true });
     window.addEventListener('scroll', function () { if (C3TIP.g) c3TipHide(); }, { passive: true });
     document.addEventListener('pointerup', c3up); document.addEventListener('pointercancel', c3up);
     document.addEventListener('input', function (e) { var t = e.target; if (t.id === 'cpq') { crumbFind(t.value); return; } if (t.id !== 'q1') return; clearTimeout(stimer); stimer = setTimeout(function () { search(t, $('#r1')); }, 120); });
