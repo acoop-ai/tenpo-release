@@ -943,12 +943,21 @@ var STORE_ORDER = [
   var MAP_HRS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
   function mapNum(v) { return v === null || v === undefined ? NaN : v; }
   function median(a) { var b = a.filter(isFinite).slice().sort(function (p, q) { return p - q; }); if (!b.length) return NaN; var h = b.length >> 1; return b.length % 2 ? b[h] : (b[h - 1] + b[h]) / 2; }
+  /** 全店のいまの雨の日の見る数（s1211a・12/11 PO「売上と販売数を切り替えても表示が変わらない」）。地図に販売数（ov.wx.q）があれば、そのまま q。
+   *  q の無い前の中身（〜202609 の地図）のときだけ売上（a）で出し、題・コメントも売上にする（出している数と題をそろえる） */
+  var WXQ_M = null, WXQ = false;
+  function wxMapM(m) {
+    if (m !== 'q') return m;
+    var M = ME && ME.map;
+    if (M !== WXQ_M) { WXQ_M = M; WXQ = !!M && (M.areas || []).some(function (a) { return a.stores.some(function (s) { return !!(s.ov && s.ov.wx && s.ov.wx.q); }); }); }
+    return WXQ ? 'q' : 'a';
+  }
   /** 1つの店（か店の部門）の、選んだ分析の値。d＝並べる値・t＝主の数（名前のすぐ右）・t2＝比べる用の添え（棒の右・かっこ付き） */
   function mapLens(x, an, m) {
     if (!x) return null;
     var ov = x.ov || {};
     if (an === 'yo') { var mm = x.m && x.m[m], yy = mm ? mapNum(mm.yo) : NaN; return isFinite(yy) && yy > 0 ? { d: pct(yy), t: sg(pct(yy)) + '%', t2: num(mapNum(mm.d), m === 'a' ? 1 : 0) + MK[m].u } : null; }
-    if (an === 'wx') { var w = ov.wx && ov.wx[m === 'q' ? 'a' : m], v = w ? mapNum(w[S.wl]) : NaN, o = w ? mapNum(w[1 - S.wl]) : NaN; return isFinite(v) ? { d: v, t: sg(v) + '%', t2: isFinite(o) ? (S.wl ? '雨 ' : '強い雨 ') + sg(o) + '%' : '' } : null; }
+    if (an === 'wx') { var w = ov.wx && ov.wx[wxMapM(m)], v = w ? mapNum(w[S.wl]) : NaN, o = w ? mapNum(w[1 - S.wl]) : NaN; return isFinite(v) ? { d: v, t: sg(v) + '%', t2: isFinite(o) ? (S.wl ? '雨 ' : '強い雨 ') + sg(o) + '%' : '' } : null; }
     if (an === 'ad') { var a = ov.ad; return a && isFinite(mapNum(a.L)) ? { d: a.L, t: num(a.L, 2) + '倍', t2: '比べた ' + num(a.nc) + '件' } : null; }
     if (an === 'ls') { var l = mapNum(x.ls); return isFinite(l) ? { d: l, t: num(l, 1) + '%', t2: '' } : null; }
     if (an === 'md') { var f = ov.md; return f && f.n ? { d: f.down / f.n * 100, f: f, t: '下回った ' + f.down + '/' + f.n + '回', t2: '上回った ' + f.up + '/' + f.n + '回・並み ' + f.flat } : null; }
@@ -964,7 +973,7 @@ var STORE_ORDER = [
     if (!n) return null;
     if (an === 'yo') { var yy = m === 'a' ? n.yo : (n.mt && n.mt[m] ? n.mt[m].yo : NaN); if (!(isFinite(yy) && yy > 0)) return null; var vv = mval(n, m); return { d: pct(yy), t: sg(pct(yy)) + '%', t2: isFinite(vv) ? num(vv, m === 'a' ? 1 : 0) + MK[m].u : '' }; }
     if (an === 'wx') {   // s1118b: 店の木の数には確かさ（vx）がある＝店のいまと同じ主の数・棒（塗り・枠・点線）
-      var mw = m === 'q' ? 'a' : m, c = wxCf(n, mw, S.wl), o = wxCf(n, mw, 1 - S.wl);
+      var mw = wxMapM(m), c = wxCf(n, mw, S.wl), o = wxCf(n, mw, 1 - S.wl);
       return c && isFinite(c.v) ? { wx: true, c: c, d: c.v, t: sg(c.v) + '%', t2: o && isFinite(o.v) ? (S.wl ? '雨 ' : '強い雨 ') + sg(o.v) + '%' + (o.t >= 0 ? '・' + CFW[o.t] : '') : '' } : null;
     }
     if (an === 'ad') { var a = n.ad; return a && isFinite(a.L) ? { d: a.L, t: num(a.L, 2) + '倍', t2: '比べた ' + num(a.nc) + '件' } : null; }
@@ -1039,7 +1048,7 @@ var STORE_ORDER = [
     var dy = mapYo(SC, m, d), below = has.filter(function (s) { return mapYo(s, m, d) < 0; }).length;
     o.push({ an: 'yo', nm: mn(m) + 'の前年比', u: MK[m].u, v: num(mapVal(SC, m, d), 0), yy: dy, g: dy, sub2: ['a', 'c', 'u'].filter(function (k) { return k !== m; }).map(function (k) { return mn(k) + ' ' + sg(mapYo(SC, k, d)) + '%'; }).join('・'), rule: '前年を下回った店 <b>' + below + '</b>／' + has.length + '店', sel: an === 'yo' });
     var w1 = (function () { var k = S.wl; S.wl = 1; var r = mapAgg(stores, 'wx', m, d); S.wl = 0; var r0 = mapAgg(stores, 'wx', m, d); S.wl = k; return [r0, r]; })();
-    o.push({ an: 'wx', nm: '雨の日の効き', u: mn(m === 'q' ? 'a' : m), v: w1[1] ? sg(w1[1].d) + '<small>%</small>' : '―', sub: w1[1] ? '強い雨の日・ふだんの同じ曜日との差（店の中央）' : '雨の日の数がありません', sub2: w1[0] ? '雨（10mm〜）の日 ' + sg(w1[0].d) + '%' : '', g: w1[1] ? w1[1].d : null, sel: an === 'wx' });
+    o.push({ an: 'wx', nm: '雨の日の効き', u: mn(wxMapM(m)), v: w1[1] ? sg(w1[1].d) + '<small>%</small>' : '―', sub: w1[1] ? '強い雨の日・ふだんの同じ曜日との差（店の中央）' : '雨の日の数がありません', sub2: w1[0] ? '雨（10mm〜）の日 ' + sg(w1[0].d) + '%' : '', g: w1[1] ? w1[1].d : null, sel: an === 'wx' });
     var a = mapAgg(stores, 'ad', m, d);
     o.push({ an: 'ad', nm: '広告の効き', u: '倍', v: a ? num(a.d, 2) + '<small>倍</small>' : '―', sub: a ? '特売の日の販売数 ÷ ふだん（店の中央）' : '広告の数がありません', sel: an === 'ad' });
     var f = mapAgg(stores, 'md', m, d);
@@ -1063,7 +1072,7 @@ var STORE_ORDER = [
         s: '下回った店のうち、' + w.s.nm + (dn ? 'の' + dn : '') + 'から見る（店を押すと、その店の' + (dn ? dn + 'の中分類' : '部門') + 'まで掘れる）。同じ型でうまくやれている店の売り方と並べ、店の型ごとに次にすることを決める。', w: w };
     }
     if (an === 'wx') {
-      return { r: WL[S.wl] + 'の日の' + mn(m === 'q' ? 'a' : m) + 'は、店の中央で、ふだんの同じ曜日より ' + (mapAgg(stores, 'wx', m, d) || { t: '―' }).t + '。' + arl + ar + '（店の中央）。いちばん落ちるのは' + w.s.nm + '（' + w.v.t + '）、落ちにくいのは' + b.s.nm + '（' + b.v.t + '）。',
+      return { r: WL[S.wl] + 'の日の' + mn(wxMapM(m)) + 'は、店の中央で、ふだんの同じ曜日より ' + (mapAgg(stores, 'wx', m, d) || { t: '―' }).t + '。' + arl + ar + '（店の中央）。いちばん落ちるのは' + w.s.nm + '（' + w.v.t + '）、落ちにくいのは' + b.s.nm + '（' + b.v.t + '）。',
         y: '考えられる原因（1つには決められない）: ①来客そのものが減る ②重い物・かさばる物・急がない物が後回しにされる ③まわりの様子（車で来る店か、歩き・自転車で来る店か）④雨の日の品ぞろえ・並べ方・作る量。どれかは、記録だけでは見分けられない。',
         s: '落ちの大きい店から、その店の雨の日の効きを、部門 → 中分類 → クラスまで確かさつきで見る（店を押すと、すぐ下に開く）。作る量・発注・並べ方は、その店で「はっきり」減る分類から、売場で小さく試して確かめる（ほかの店や全店の傾向に合わせるのではない）。', w: w };
     }
@@ -1207,7 +1216,7 @@ var STORE_ORDER = [
   function mapCompare(M, d, dn, m, mn, stores, rows, hid, arn) {   // arn＝見る範囲のエリア（店の比較はそのエリアの店だけ・エリアの比較と全社の線は全社のまま）
     ANMAP = true;   // s1124a: この中の anItems の一言は「店を大きく開いて」
     var an = S.an, ok = rows.filter(function (r) { return r.v; }), co = mapAgg(stores, an, m, d);
-    var nm0 = (dn ? dn + 'の' : '') + (an === 'yo' ? mn(m) + 'の前年比' : an === 'wx' ? WL[S.wl] + 'の日の' + mn(m === 'q' ? 'a' : m) : AN[an]);
+    var nm0 = (dn ? dn + 'の' : '') + (an === 'yo' ? mn(m) + 'の前年比' : an === 'wx' ? WL[S.wl] + 'の日の' + mn(wxMapM(m)) : AN[an]);
     var stopT = anStop(an, 0, true), head = '<h2 class="sec" id="' + (hid || 'dig') + '">比べる — 店の' + esc(nm0) + (stopT ? '<small class="stop">' + esc(stopT) + '</small>' : '') + '</h2>';
     var sw = an === 'wx' ? '<div class="wlsw" role="group" aria-label="雨の強さ">' + WL.map(function (t2, i) { return '<button type="button" data-wl="' + i + '" aria-pressed="' + (S.wl === i) + '">' + esc(t2) + '</button>'; }).join('') + '</div>' : '';
     if (!ok.length) { ANMAP = false; return { top: sw + '<div class="drill"><div class="hint">この見る範囲には、' + esc(AN[an]) + 'の数がありません。</div></div>', low: '' }; }
@@ -1264,7 +1273,7 @@ var STORE_ORDER = [
     var treeRows = function (s, node, T, dep) {
       var out = '', lastG = null;
       kidsT(node, T.N).forEach(function (x) {
-        if (x.g && x.g !== lastG) { lastG = x.g; out += '<div class="grp sub" style="--dep:' + dep + '" data-gi="' + esc(s.c + ':' + x.gi) + '">' + esc(x.g) + grpSum(T.N[x.gi], an, an === 'wx' && m === 'q' ? 'a' : m) + '</div>'; }   // s1124a: 小分類の区切りに、その小分類の計（行と同じ物差し）
+        if (x.g && x.g !== lastG) { lastG = x.g; out += '<div class="grp sub" style="--dep:' + dep + '" data-gi="' + esc(s.c + ':' + x.gi) + '">' + esc(x.g) + grpSum(T.N[x.gi], an, an === 'wx' ? wxMapM(m) : m) + '</div>'; }   // s1124a: 小分類の区切りに、その小分類の計（行と同じ物差し）
         var key = s.c + ':' + x.id, can = hasKids(x.n), op = can && !!O[key], v = treeLens(x.n, an, m), dpn = deptOfT(x.n, T.N), c = dpn ? deptCol(dpn.n) : null;
         out += subRow(esc(x.n.n), v, can ? ' data-mtog="' + esc(key) + '" aria-expanded="' + op + '" title="押すと、すぐ下に' + esc(x.n.n) + 'の中が開きます（もう一度押すと閉じる）"' : '',
           (c ? ' dc' : '') + (v ? '' : ' nodp') + (op ? ' open' : ''), dcStyleT(x.n, T.N, dep), can ? (op ? '▼' : '▶') : '・');
