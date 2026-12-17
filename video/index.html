@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZLNdaCs7Vyi5pvMAfA7XYWfb7+3gINzvaElHCf+RNFI=' 'sha256-dsOgWoexqLIeVT0a5RYN+mVaPBOqbkrcSfZyx7Z77Iw=' 'sha256-0BPj3LtKG4uqDLL1Jbdr1SVByXtXepQzvq6y8GNEdRY=' 'sha256-CypX9A5L/B4XWf5GLiCiEL7lvoOo/iB6F6a0c8YQ6ik='; style-src 'sha256-mpDYepDsalZrtZxMiX35Bmm6v6WVfvEaNtyvnOubPZ8=' 'sha256-MnrcGw124Dp14q2VmdesiJRqUcA8Hl41DpIUoR/jw4M='; media-src blob:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; object-src 'none'; form-action 'none'">
-<title>AI教材の動画</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZLNdaCs7Vyi5pvMAfA7XYWfb7+3gINzvaElHCf+RNFI=' 'sha256-dsOgWoexqLIeVT0a5RYN+mVaPBOqbkrcSfZyx7Z77Iw=' 'sha256-0BPj3LtKG4uqDLL1Jbdr1SVByXtXepQzvq6y8GNEdRY=' 'sha256-X1KdO3cKKCsz/XanhkGhYUGuS8qHDHGFpPr4KFBZIrg=' 'sha256-5fsB/jcOyAouzkfRVLPtI5AxvsG7+/n/SQZEgDaJFSA='; style-src 'sha256-mpDYepDsalZrtZxMiX35Bmm6v6WVfvEaNtyvnOubPZ8=' 'sha256-Pq5nAaY8FQm25nMHGCAyZ2uCnCQCla5h14bWuWReYGQ='; img-src data:; media-src blob:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>AI教材</title>
 <script>// Google から戻ったアドレスの # 以降（ログインの札）を、ほかの台本より先に取り出してアドレスから消す。
 // 消さないと、履歴・画面のアドレス欄に札が残る。取り出した値は app.js が合言葉（state）と照らしてから使う
 (function () {
@@ -208,6 +208,20 @@ button:focus-visible, summary:focus-visible, .ver:focus-visible { outline: 3px s
 .v[aria-current="true"] .no { background: #fff; color: var(--green); }
 .v[aria-current="true"] .spin { border-color: #ffffff66; border-top-color: #fff; }
 
+/* 見出し（動画・読み物）と読み物の札。動画を見られないアカウントは、一覧だけの1列 */
+.sec-h { margin: 6px 2px 0; font-size: 17px; color: var(--deep); }
+.v.d .no { border-radius: 8px; background: #e6eef8; color: #1d4f91; }
+.room.no-video { grid-template-columns: minmax(0, 560px); }
+
+/* 読み物を開いている間: 上の帯・一覧・下の帯を隠し、読み物だけ（読み物の上の帯に「戻る」「ひとつ前に戻る」「TOP」） */
+.in-doc > .bar, .in-doc > .page, .in-doc > .foot { display: none !important; }
+.doc-top { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; min-height: 56px; padding: 6px 16px; background: #fff; border-bottom: 1px solid var(--line); }
+.doc-wait { max-width: 560px; margin: 40px auto; padding: 24px 16px; text-align: center; color: var(--ink); }
+.doc-msg { margin: 0 0 8px; font-size: 17px; }
+.doc-bee { --mb-place-min: 0px; --mb-ink: var(--ink); --mb-muted: var(--sub); --mb-line: var(--line); --mb-btn-bg: var(--green); --mb-btn-ink: #fff; --mb-btn-edge: var(--deep); }
+.doc-bee .mb-btn, .doc-bee .primary { min-height: 44px; }
+.aidoc { min-height: 100vh; }
+
 /* 止まったときの知らせ（待っている間の知らせは、押した札の中に出す＝下の札が動かない） */
 .st { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: var(--pale); font-size: 16px; }
 .st.err { background: #fdecea; color: var(--err); font-weight: 700; }
@@ -273,7 +287,7 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
 </head>
 <body>
 <header class="bar">
-  <h1>AI教材の動画</h1>
+  <h1>AI教材</h1>
   <div class="who" id="who" hidden>
     <span id="account"></span>
     <button id="logout" class="ghost" type="button">ログアウト</button>
@@ -282,7 +296,7 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
 
 <main class="page">
   <section id="gate" class="gate" aria-labelledby="gate-lead">
-    <p id="gate-lead" class="gate-lead">会社の Google アカウントでログインすると、動画を見られます。</p>
+    <p id="gate-lead" class="gate-lead">会社の Google アカウントでログインすると、動画と読み物を見られます。</p>
     <p id="gate-msg" class="gate-msg" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span>確かめています…</p>
     <div id="gate-wait" class="gate-wait"></div>
     <button id="login" class="primary" type="button" hidden>Google でログイン</button>
@@ -291,28 +305,40 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
   </section>
 
   <section id="room" class="room" hidden>
-    <nav class="list" aria-label="動画の一覧">
-      <p class="tip">見たい動画を押してください。<br>はじめての方は 1 から順に。</p>
-      <div class="row" data-row="BEGINNER">
-        <button class="v" type="button" data-video="BEGINNER"><span class="no" aria-hidden="true">1</span><span class="tt"><b>はじめてのAI</b><small data-hint="BEGINNER" aria-live="polite">約7分</small></span><span class="go" aria-hidden="true">▶</span></button>
-        <div class="st" data-status="BEGINNER" role="status" aria-live="polite" hidden></div>
+    <nav class="list" aria-label="AI教材の一覧">
+      <div id="videos" class="list">
+        <h2 class="sec-h">動画</h2>
+        <p class="tip">見たい動画を押してください。<br>はじめての方は 1 から順に。</p>
+        <div class="row" data-row="BEGINNER">
+          <button class="v" type="button" data-video="BEGINNER"><span class="no" aria-hidden="true">1</span><span class="tt"><b>はじめてのAI</b><small data-hint="BEGINNER" aria-live="polite">約7分</small></span><span class="go" aria-hidden="true">▶</span></button>
+          <div class="st" data-status="BEGINNER" role="status" aria-live="polite" hidden></div>
+        </div>
+        <div class="row" data-row="SAFETY">
+          <button class="v" type="button" data-video="SAFETY"><span class="no" aria-hidden="true">2</span><span class="tt"><b>AI利活用 安全ガイド</b><small data-hint="SAFETY" aria-live="polite">約11分</small></span><span class="go" aria-hidden="true">▶</span></button>
+          <div class="st" data-status="SAFETY" role="status" aria-live="polite" hidden></div>
+        </div>
+        <div class="row" data-row="GEMINI">
+          <button class="v" type="button" data-video="GEMINI"><span class="no" aria-hidden="true">3</span><span class="tt"><b>Gemini はじめての使い方</b><small data-hint="GEMINI" aria-live="polite">約1分40秒・字幕つき</small></span><span class="go" aria-hidden="true">▶</span></button>
+          <div class="st" data-status="GEMINI" role="status" aria-live="polite" hidden></div>
+        </div>
+        <div class="row" data-row="CANVAS">
+          <button class="v" type="button" data-video="CANVAS"><span class="no" aria-hidden="true">4</span><span class="tt"><b>Gemini Canvas で<br>資料からアプリまで</b><small data-hint="CANVAS" aria-live="polite">約3分40秒・字幕つき</small></span><span class="go" aria-hidden="true">▶</span></button>
+          <div class="st" data-status="CANVAS" role="status" aria-live="polite" hidden></div>
+        </div>
+        <div class="row" data-row="NOTEBOOK">
+          <button class="v" type="button" data-video="NOTEBOOK"><span class="no" aria-hidden="true">5</span><span class="tt"><b>Gemini Notebook はじめて</b><small data-hint="NOTEBOOK" aria-live="polite">約3分10秒・字幕つき</small></span><span class="go" aria-hidden="true">▶</span></button>
+          <div class="st" data-status="NOTEBOOK" role="status" aria-live="polite" hidden></div>
+        </div>
       </div>
-      <div class="row" data-row="SAFETY">
-        <button class="v" type="button" data-video="SAFETY"><span class="no" aria-hidden="true">2</span><span class="tt"><b>AI利活用 安全ガイド</b><small data-hint="SAFETY" aria-live="polite">約11分</small></span><span class="go" aria-hidden="true">▶</span></button>
-        <div class="st" data-status="SAFETY" role="status" aria-live="polite" hidden></div>
-      </div>
-      <div class="row" data-row="GEMINI">
-        <button class="v" type="button" data-video="GEMINI"><span class="no" aria-hidden="true">3</span><span class="tt"><b>Gemini はじめての使い方</b><small data-hint="GEMINI" aria-live="polite">約1分40秒・字幕つき</small></span><span class="go" aria-hidden="true">▶</span></button>
-        <div class="st" data-status="GEMINI" role="status" aria-live="polite" hidden></div>
-      </div>
-      <div class="row" data-row="CANVAS">
-        <button class="v" type="button" data-video="CANVAS"><span class="no" aria-hidden="true">4</span><span class="tt"><b>Gemini Canvas で<br>資料からアプリまで</b><small data-hint="CANVAS" aria-live="polite">約3分40秒・字幕つき</small></span><span class="go" aria-hidden="true">▶</span></button>
-        <div class="st" data-status="CANVAS" role="status" aria-live="polite" hidden></div>
-      </div>
-      <div class="row" data-row="NOTEBOOK">
-        <button class="v" type="button" data-video="NOTEBOOK"><span class="no" aria-hidden="true">5</span><span class="tt"><b>Gemini Notebook はじめて</b><small data-hint="NOTEBOOK" aria-live="polite">約3分10秒・字幕つき</small></span><span class="go" aria-hidden="true">▶</span></button>
-        <div class="st" data-status="NOTEBOOK" role="status" aria-live="polite" hidden></div>
-      </div>
+      <p id="no-video" class="tip" hidden>動画は、いまはこのアカウントでは見られません。読み物は読めます。</p>
+
+      <h2 class="sec-h">読み物</h2>
+      <button class="v d" type="button" data-doc="guideline-basic"><span class="no" aria-hidden="true">A</span><span class="tt"><b>AI利活用 安全ガイド 基礎編</b><small>まず全員が読む</small></span><span class="go" aria-hidden="true">›</span></button>
+      <button class="v d" type="button" data-doc="guideline-intro"><span class="no" aria-hidden="true">B</span><span class="tt"><b>AI利活用 安全ガイド 導入編</b><small>使い始める前に</small></span><span class="go" aria-hidden="true">›</span></button>
+      <button class="v d" type="button" data-doc="guideline-advanced"><span class="no" aria-hidden="true">C</span><span class="tt"><b>AI利活用 安全ガイド 応用編</b><small>仕事に深く使うとき</small></span><span class="go" aria-hidden="true">›</span></button>
+      <button class="v d" type="button" data-doc="gemini"><span class="no" aria-hidden="true">D</span><span class="tt"><b>Gemini 利用ガイド</b><small>はじめての使い方</small></span><span class="go" aria-hidden="true">›</span></button>
+      <button class="v d" type="button" data-doc="canvas"><span class="no" aria-hidden="true">E</span><span class="tt"><b>Gemini Canvas 利用ガイド</b><small>資料からアプリまで</small></span><span class="go" aria-hidden="true">›</span></button>
+      <button class="v d" type="button" data-doc="notebook"><span class="no" aria-hidden="true">F</span><span class="tt"><b>Gemini Notebook 利用ガイド</b><small>資料を読ませて聞く</small></span><span class="go" aria-hidden="true">›</span></button>
     </nav>
 
     <div id="stage" class="stage idle">
@@ -338,11 +364,18 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
       <li>見たい動画を押します。押した所に「読み込み中…」と出て、数秒で再生が始まります。</li>
       <li>1・2 の字幕は動画の下のボタンで消せます（3〜5 は字幕が絵の中にあり、音はありません）。止める・進める・全画面は、動画の中のボタンで行います。スマホで字幕が小さいときは全画面にしてください。</li>
       <li>進まないときは、出てきた「やり直す」を押してください。止まった所から続きます。</li>
+      <li>読み物は押すと、この画面で開きます。左上の「戻る」で一覧へ戻ります。</li>
       <li>「見られません」と出たら、会社のアカウントを選び直してください。</li>
     </ol>
   </details>
   <span id="ver" class="ver" tabindex="0" role="button" title="長押し（または5回続けて押す）で、待ち時間の記録"></span>
 </footer>
+
+<div id="doc" class="doc" hidden>
+  <div id="doc-top" class="doc-top"><button id="doc-back" class="ghost" type="button">‹ AI教材へ戻る</button></div>
+  <div id="doc-wait" class="doc-wait" role="status" aria-live="polite"><p id="doc-msg" class="doc-msg"></p><div id="doc-bee" class="doc-bee"></div></div>
+  <div id="docs" class="aidoc"></div>
+</div>
 
 <div id="perf" class="perf" hidden role="dialog" aria-modal="true" aria-labelledby="perf-title">
   <div class="perf-card">
@@ -1093,22 +1126,319 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
     getStyle: getStyle, setStyle: setStyle, onStyle: onStyle, styleList: styleList, motionOn: motionOn, setMotion: setMotion, deviceReduced: deviceReduced, views: VIEWS.slice(), acts: actList, pinAct: pinAct };
 })(window);
 </script>
-<script>// 画面「AI教材の動画」: ログインを確かめてから、窓口（辞書の GAS の動画の口）が返す小分けをつないで再生する。
+<script>// 読み物（AI 教材）の動き: 窓口が返した読み物の HTML（文字だけ・台本なし）に、目次・要点・写真の番号・表の見出しの写し・
+// 別の読み物への移動を付ける。読み物の字は変えない（data-* の印を見て、クラスと hidden を付け外しするだけ）。
+// 決まり: 目次と本文の連動・滑らせて着く（移動は台本で滑らせる。rAF が止まる裏の画面でも setTimeout で必ず着く）・
+//   ひとつ前に戻る（目次・本文のリンク・TOP で動く前の位置を積む）・戻る／TOP はヘッダと同じ固定（読み物の上の帯）。
+(function () {
+  'use strict';
+  var cur = null;   // いま付けている読み物 { root, off: [片づけ] }
+
+  function reduce() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+  function glide(y, done) {
+    var start = window.scrollY, d = y - start;
+    var fin = function () { window.scrollTo(0, y); if (done) done(); };
+    if (Math.abs(d) < 2 || document.visibilityState === 'hidden' || reduce()) { fin(); return; }
+    var dur = Math.max(280, Math.min(650, 220 + Math.abs(d) / 6));
+    var t0 = performance.now(), over = false;
+    var step = function (t) {
+      if (over) return;
+      var k = Math.min(1, (t - t0) / dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      window.scrollTo(0, start + d * e);
+      if (k < 1) requestAnimationFrame(step); else { over = true; fin(); }
+    };
+    requestAnimationFrame(step);
+    setTimeout(function () { if (!over) { over = true; fin(); } }, dur + 90);
+  }
+  function setOn(el, onIt) {
+    var a = (el.getAttribute('data-on') || '').split(/\s+/).filter(Boolean), b = (el.getAttribute('data-off') || '').split(/\s+/).filter(Boolean);
+    (onIt ? b : a).forEach(function (c) { el.classList.remove(c); });
+    (onIt ? a : b).forEach(function (c) { el.classList.add(c); });
+  }
+  function listen(target, ev, fn, opt) { target.addEventListener(ev, fn, opt); cur.off.push(function () { target.removeEventListener(ev, fn, opt); }); }
+
+  /** 読み物を付ける。root＝読み物の箱（.aidoc）。o.onBack()・o.onGo(読み物, 着く節, 戻ったときに着く節)・o.prefetch(読み物)・o.land（着く節） */
+  function mount(root, o) {
+    unmount();
+    cur = { root: root, off: [], hist: [], pinned: '' };
+    var vg = root.querySelector('.vg'), gl = root.querySelector('[data-guide^="guideline-"]');
+    var bar = vg ? vg.querySelector('.vg-bar') : (gl ? gl.querySelector('header') : null);
+    var toc = vg ? vg.querySelector('.vg-toc') : null;
+    var narrowToc = function () { return !!toc && window.innerWidth < 1024; };
+    var offset = function () { return (bar ? bar.offsetHeight : 0) + (narrowToc() ? toc.offsetHeight : 0); };
+
+    // ── 戻る・ほかの読み物へ（読み物の外の画面へ渡す）
+    listen(root, 'click', function (e) {
+      var t = e.target && e.target.closest ? e.target : null; if (!t) return;
+      var back = t.closest('[data-doc-back]'); if (back) { e.preventDefault(); o.onBack(); return; }
+      var go = t.closest('[data-doc-go]');
+      if (go) { e.preventDefault(); o.onGo(go.getAttribute('data-doc-go'), go.getAttribute('data-land') || '', go.getAttribute('data-from-land') || currentSection()); }
+    });
+    var pre = function (e) { var go = e.target.closest && e.target.closest('[data-doc-go]'); if (go && o.prefetch) o.prefetch(go.getAttribute('data-doc-go')); };
+    listen(root, 'pointerover', pre, { passive: true });
+    listen(root, 'focusin', pre);
+
+    // ── 節の一覧と、いまの節
+    var secs = vg ? Array.prototype.slice.call(vg.querySelectorAll('.vg-sec')) : (gl ? Array.prototype.slice.call(gl.querySelectorAll('[data-gl-sec]')) : []);
+    var idOf = function (el) { return vg ? el.id.slice(3) : el.id; };
+    var elOf = function (sid) { var el = document.getElementById(vg ? 'vg-' + sid : sid); return el && root.contains(el) ? el : null; };
+    var shownSec = secs.length ? idOf(secs[0]) : '';
+    function currentSection() { return shownSec; }
+    function paintCurrent(sid) {
+      shownSec = sid;
+      if (vg) {
+        toc.querySelectorAll('a').forEach(function (a) { if (a.getAttribute('href') === '#vg-' + sid) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+        var a = toc.querySelector('a[aria-current="true"]');
+        if (a) {
+          if (toc.scrollWidth > toc.clientWidth + 1) toc.scrollLeft = a.offsetLeft - (toc.clientWidth - a.offsetWidth) / 2;
+          else if (toc.scrollHeight > toc.clientHeight + 1) { var top = a.offsetTop, bot = top + a.offsetHeight; if (top < toc.scrollTop || bot > toc.scrollTop + toc.clientHeight) toc.scrollTop = top - toc.clientHeight / 2; }
+        }
+      } else if (gl) {
+        gl.querySelectorAll('[data-gl-nav]').forEach(function (b) {
+          var on = b.getAttribute('data-gl-nav') === sid;
+          setOn(b, on);
+          var n = b.querySelector('[data-gl-nav-n]'); if (n) setOn(n, on);
+          var dot = b.querySelector('[data-gl-nav-dot]'); if (dot) dot.hidden = !on;
+        });
+      }
+    }
+    function spy() {
+      if (!secs.length) return;
+      if (cur.pinned) { paintCurrent(cur.pinned); return; }
+      var line = offset() + 48, c = secs[0];
+      secs.forEach(function (el) { if (el.getBoundingClientRect().top <= line) c = el; });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+        for (var i = secs.length - 1; i >= 0; i--) { if (secs[i].getBoundingClientRect().top < window.innerHeight - 40) { c = secs[i]; break; } }
+      }
+      if (idOf(c) !== shownSec) paintCurrent(idOf(c));
+    }
+    listen(window, 'scroll', spy, { passive: true });
+    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (ev) { listen(window, ev, function () { cur.pinned = ''; }, { passive: true }); });
+
+    // ── ひとつ前に戻る・TOP（帯の左・いつも見える）
+    var prevBtns = Array.prototype.slice.call(root.querySelectorAll('[data-vg-prev]'));
+    function paintPrev() { prevBtns.forEach(function (b) { b.setAttribute('aria-disabled', cur.hist.length ? 'false' : 'true'); b.style.opacity = cur.hist.length ? '1' : '.45'; }); }
+    function pushHist() { cur.hist.push(window.scrollY); if (cur.hist.length > 30) cur.hist.shift(); paintPrev(); }
+    function flash(el) { el.classList.remove('is-landing'); void el.offsetWidth; el.classList.add('is-landing'); }
+    function target(el) { return Math.max(0, el.getBoundingClientRect().top + window.scrollY - offset() - 10); }
+    function toggleMenu(open) {
+      var p = root.querySelector('[data-gl-menu-panel]'), b = root.querySelector('[data-gl-menu]'); if (!p || !b) return;
+      p.hidden = !open; b.setAttribute('aria-expanded', open ? 'true' : 'false');
+      b.querySelector('[data-gl-menu-closed]').hidden = open; b.querySelector('[data-gl-menu-open]').hidden = !open;
+    }
+    function jump(sid, landing) {
+      var el = elOf(sid); if (!el) return;
+      if (!landing) pushHist();
+      cur.pinned = sid; paintCurrent(sid);
+      var menu = root.querySelector('[data-gl-menu-panel]'); if (menu && !menu.hidden) toggleMenu(false);
+      // ほかの読み物から着いたときは、滑らせずにその場へ（開いたばかりの頁を上から送ると、途中の節を描いて位置がずれる）
+      if (landing) { window.scrollTo(0, target(el)); flash(el); settle(sid, el); return; }   // 光らせるのは、ほかの読み物から着いたときだけ
+      glide(target(el), function () { settle(sid, el); });
+    }
+    // 節を描いた・写真が出たなどで位置が動いたら、動かなくなるまで着き直す（長くて約2.5秒・自分で送ったらやめる）
+    function settle(sid, el) {
+      var me = cur, still = 0, n = 0;
+      var tick = function () {
+        if (cur !== me || cur.pinned !== sid || !el.isConnected) return;
+        var y = target(el);
+        if (Math.abs(window.scrollY - y) > 2) { window.scrollTo(0, y); still = 0; } else still++;
+        if (still < 3 && ++n < 25) setTimeout(tick, 100);
+      };
+      setTimeout(tick, 80);
+    }
+    prevBtns.forEach(function (b) { listen(b, 'click', function () { if (!cur.hist.length) return; var y = cur.hist.pop(); paintPrev(); cur.pinned = ''; glide(y); }); });
+    root.querySelectorAll('[data-vg-top]').forEach(function (b) { listen(b, 'click', function () { pushHist(); cur.pinned = ''; glide(0); }); });
+    paintPrev();
+
+    // ── 目次・本文の中の節へのリンク
+    listen(root, 'click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#vg-"]');
+      if (a && vg) { var sid = a.getAttribute('href').slice(4); if (elOf(sid)) { e.preventDefault(); jump(sid); } return; }
+      var j = e.target.closest && e.target.closest('[data-gl-jump]');
+      if (j) { e.preventDefault(); jump(j.getAttribute('data-gl-jump')); }
+    });
+
+    // ── 安全ガイド: 狭い幅の目次・要点の切り替え（中身は1つだけ。幅 640 を境に、出す欄へ移す）
+    var menuBtn = root.querySelector('[data-gl-menu]');
+    if (menuBtn) listen(menuBtn, 'click', function () { toggleMenu(root.querySelector('[data-gl-menu-panel]').hidden); });
+    var boxes = Array.prototype.slice.call(root.querySelectorAll('[data-kp-box]'));
+    listen(root, 'click', function (e) {
+      var k = e.target.closest && e.target.closest('[data-kp]'); if (!k) return;
+      var box = k.closest('[data-kp-box]'), i = k.getAttribute('data-kp');
+      box.querySelectorAll('[data-kp]').forEach(function (b) {
+        var on = b.getAttribute('data-kp') === i; setOn(b, on);
+        var n = b.querySelector('[data-kp-n]'); if (n) setOn(n, on);
+      });
+      box.querySelectorAll('[data-kp-panel]').forEach(function (p) { p.hidden = p.getAttribute('data-kp-panel') !== i; });
+    });
+    var mq = window.matchMedia('(min-width: 640px)');
+    function placePanels() {
+      boxes.forEach(function (box) {
+        var to = box.querySelector('[data-kp-area="' + (mq.matches ? 'd' : 'm') + '"]');
+        box.querySelectorAll('[data-kp-panel]').forEach(function (p) { if (p.parentNode !== to) to.appendChild(p); });
+      });
+    }
+    placePanels();
+    if (boxes.length && mq.addEventListener) { mq.addEventListener('change', placePanels); cur.off.push(function () { mq.removeEventListener('change', placePanels); }); }
+
+    // ── Gemini Notebook: キャラクターを押すと、その入口を出す
+    listen(root, 'click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-ai-pick]'); if (!b) return;
+      var k = b.getAttribute('data-ai-pick');
+      root.querySelectorAll('[data-ai-pick]').forEach(function (x) {
+        var on = x === b;
+        x.classList.toggle('ai-tab-active', on); x.classList.toggle('border-blue-600', on); x.classList.toggle('border-slate-100', !on);
+      });
+      var shown = null;
+      root.querySelectorAll('[data-ai-panel]').forEach(function (p) { p.hidden = p.getAttribute('data-ai-panel') !== k; if (!p.hidden) shown = p; });
+      if (shown) setTimeout(function () { try { shown.scrollIntoView({ block: 'nearest' }); } catch (x) { /* 古い端末 */ } }, 50);
+    });
+
+    // ── 写真の番号（手順と図の同じ番号が光る）・大きく見る
+    function hot(pair, n) { pair.querySelectorAll('[data-n]').forEach(function (x) { x.classList.toggle('is-hot', !!n && x.getAttribute('data-n') === n); }); }
+    listen(root, 'pointerover', function (e) { var x = e.target.closest && e.target.closest('.vg-pair [data-n]'); if (x) hot(x.closest('.vg-pair'), x.getAttribute('data-n')); }, { passive: true });
+    listen(root, 'pointerout', function (e) { var x = e.target.closest && e.target.closest('.vg-pair [data-n]'); if (x && !(e.relatedTarget && x.contains(e.relatedTarget))) hot(x.closest('.vg-pair'), ''); }, { passive: true });
+    listen(root, 'click', function (e) {
+      var x = e.target.closest && e.target.closest('.vg-pair [data-n]'); if (x) hot(x.closest('.vg-pair'), x.getAttribute('data-n'));
+      var z = e.target.closest && e.target.closest('[data-zoom]');
+      if (z) { var f = z.closest('.vg-shot'), on = !f.classList.contains('is-zoom'); f.classList.toggle('is-zoom', on); z.setAttribute('aria-pressed', on ? 'true' : 'false'); z.textContent = on ? '画面の幅に戻す' : '大きく見る'; }
+    });
+
+    // ── 表: 枠を縦に送って見出しが上の帯の下へ隠れたら、見出しの写しを帯の下に出す（左の列は CSS の sticky）
+    // 安全ガイドの表（横に送れる枠の中の表）にも同じ印を付ける（字は変えない）
+    root.querySelectorAll('table').forEach(function (t) {
+      var w = t.parentElement;
+      if (w && t.tHead && !w.hasAttribute('data-fh') && /(^|\s)overflow-x-auto(\s|$)/.test(w.className)) w.setAttribute('data-fh', '');
+    });
+    root.querySelectorAll('[data-fh]').forEach(function (wrap) {
+      var table = wrap.querySelector('table'); if (!table || !table.tHead) return;
+      var fh = document.createElement('div'); fh.className = 'vg-fh'; fh.setAttribute('aria-hidden', 'true'); fh.hidden = true;
+      (vg || root).appendChild(fh);
+      var paint = function () {
+        var topPx = offset();
+        var hr = table.tHead.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+        if (!(hr.top < topPx && wr.bottom > topPx + hr.height + 4)) { fh.hidden = true; return; }
+        if (!fh.firstChild) { var t0 = document.createElement('table'); t0.className = table.className; t0.appendChild(table.tHead.cloneNode(true)); fh.appendChild(t0); }
+        var t = fh.firstChild;
+        t.style.width = table.getBoundingClientRect().width + 'px'; t.style.minWidth = '0';
+        var src = table.tHead.rows[0].cells, dst = t.tHead.rows[0].cells;
+        for (var i = 0; i < src.length; i++) { dst[i].style.width = src[i].getBoundingClientRect().width + 'px'; dst[i].style.boxSizing = 'border-box'; }
+        fh.hidden = false; fh.style.top = topPx + 'px'; fh.style.left = (wr.left + wrap.clientLeft) + 'px'; fh.style.width = wrap.clientWidth + 'px';
+        t.style.transform = 'translateX(' + (-wrap.scrollLeft) + 'px)';
+        dst[0].style.transform = 'translateX(' + wrap.scrollLeft + 'px)'; dst[0].style.position = 'relative'; dst[0].style.zIndex = '2';
+      };
+      listen(window, 'scroll', paint, { passive: true }); listen(window, 'resize', paint); listen(wrap, 'scroll', paint, { passive: true });
+      paint();
+    });
+
+    // ── 上の帯の高さ（目次の止まる位置）
+    if (vg && bar) {
+      var setTop = function () { vg.style.setProperty('--vg-top', bar.offsetHeight + 'px'); };
+      setTop(); listen(window, 'resize', setTop);
+    }
+
+    // ── 着く（ほかの読み物から来たとき・戻ったとき）。ふだんは先頭から
+    window.scrollTo(0, 0);
+    if (o.land && elOf(o.land)) setTimeout(function () { if (cur && cur.root === root) jump(o.land, true); }, 60);
+    else spy();
+  }
+
+  function unmount() {
+    if (!cur) return;
+    cur.off.forEach(function (f) { try { f(); } catch (e) { /* 片づけの失敗で止めない */ } });
+    cur = null;
+  }
+
+  /**
+   * 窓口が返した本文を、決めた札・属性だけにして返す（DocumentFragment）。台本・枠・入力・見た目の札・on〜・style の属性は捨てる。
+   * リンクは https と本文の中（#vg-…）だけ・画像は本文の中の data: だけ。外へのリンクは新しいタブで開き、この画面を触らせない
+   */
+  var OK_TAG = /^(div|span|p|a|b|strong|em|i|u|s|small|br|hr|h[1-6]|ul|ol|li|dl|dt|dd|table|thead|tbody|tfoot|tr|th|td|caption|colgroup|col|figure|figcaption|img|svg|path|circle|rect|line|polyline|polygon|ellipse|g|defs|lineargradient|stop|button|nav|section|article|aside|header|footer|main|blockquote|code|pre|kbd|sup|sub|mark|details|summary|label|time|abbr|q|cite)$/;
+  var BAD_ATTR = /^(on|style$|srcset$|srcdoc$|formaction$|action$|xlink:href$|xml:base$|ping$)/;
+  function clean(html) {
+    // 画面の外の文書で読む（台本は動かず・画像も読まず・この画面の CSP の知らせも出ない）。選り分けてから、この画面へ移す
+    var src = new DOMParser().parseFromString('<!doctype html><html><body>' + String(html || ''), 'text/html').body;
+    var walk = src.ownerDocument.createTreeWalker(src, NodeFilter.SHOW_ELEMENT), drop = [], n;
+    while ((n = walk.nextNode())) {
+      if (!OK_TAG.test(n.localName.toLowerCase())) { drop.push(n); continue; }
+      for (var i = n.attributes.length - 1; i >= 0; i--) {
+        var a = n.attributes[i], an = a.name.toLowerCase(), v = a.value;
+        if (BAD_ATTR.test(an)
+          || (an === 'href' && !(/^https:\/\//i.test(v) || /^#vg-[A-Za-z0-9_-]+$/.test(v)))
+          || (an === 'src' && !/^data:image\/(?:png|jpeg|webp|gif);base64,/i.test(v))) n.removeAttribute(a.name);
+      }
+      if (n.localName === 'a' && /^https:/i.test(n.getAttribute('href') || '')) { n.setAttribute('target', '_blank'); n.setAttribute('rel', 'noopener noreferrer'); }
+    }
+    drop.forEach(function (x) { if (x.parentNode) x.parentNode.removeChild(x); });
+    var out = document.createDocumentFragment();
+    while (src.firstChild) out.appendChild(document.adoptNode(src.firstChild));
+    return out;
+  }
+
+  /** 読み物の見た目（CSS）を入れる。CSP は style の札・属性を通さないので、CSSOM で入れる（作った見た目の表 → 古い端末は1つずつ足す） */
+  var applied = '', added = null;   // added＝古い端末の形で足した規則 { sheet, from, n }
+  /** CSS の字を、いちばん外の規則ごとに切る（@media の塊はそのまま1つ）。字の中の { } は数えない */
+  function splitRules(css) {
+    var out = [], depth = 0, start = 0, q = '';
+    for (var i = 0; i < css.length; i++) {
+      var c = css[i];
+      if (q) { if (c === '\\') i++; else if (c === q) q = ''; continue; }
+      if (c === '"' || c === "'") q = c;
+      else if (c === '{') depth++;
+      else if (c === '}') { depth--; if (depth === 0) { out.push(css.slice(start, i + 1).trim()); start = i + 1; } }
+    }
+    return out.filter(Boolean);
+  }
+  function applyCss(css, hash) {
+    if (applied === hash) return true;
+    if (!css) return false;
+    try {
+      if (typeof CSSStyleSheet === 'function' && 'adoptedStyleSheets' in document) {
+        var sh = new CSSStyleSheet(); sh.replaceSync(css);
+        document.adoptedStyleSheets = [sh];
+        applied = hash; return true;
+      }
+    } catch (e) { /* 下の形で */ }
+    try {
+      // 作った見た目の表を持てない端末（古い iPhone など）: 画面の見た目（style.css）の後ろへ、規則を1つずつ足す（CSSOM は CSP の外）
+      var sheets = document.styleSheets, target = sheets[sheets.length - 1];
+      if (added && added.sheet === target) for (var k = 0; k < added.n; k++) target.deleteRule(added.from);
+      var from = target.cssRules.length, n = 0;
+      splitRules(css).forEach(function (r) { try { target.insertRule(r, from + n); n++; } catch (x) { /* この端末が知らない書き方 */ } });
+      added = { sheet: target, from: from, n: n };
+      applied = hash; return n > 0;
+    } catch (e) { return false; }
+  }
+  function appliedHash() { return applied; }
+
+  window.AiDocView = { mount: mount, unmount: unmount, applyCss: applyCss, appliedHash: appliedHash, clean: clean };
+})();
+</script>
+<script>// 画面「AI教材」（動画と読み物）: ログインを確かめてから、窓口（辞書の GAS の動画の口）が返す小分けをつないで再生する。
+//   読み物（安全ガイド3編・Gemini の3つの利用ガイド・2026-12-17 ポータルから移した）も、窓口がログインを確かめてから1つずつ返す。
 // 信頼境界:
-//   - この画面（GitHub Pages・公開）に動画・ドライブの番号・会社のドメイン・鍵を置かない
+//   - この画面（GitHub Pages・公開）に動画・読み物の本文・ドライブの番号・会社のドメイン・鍵を置かない
 //   - だれが見られるかは窓口が毎回決める。画面の判断では開けない
-//   - 戻りのアドレスの # 以降は誰でも作れる値。この端末で出した合言葉（state）と一致したときだけ使う
-//   - 札は、このタブの中だけ（sessionStorage）。タブを閉じる・ログアウトで消える。Google 側の許可は取り消さない
+//   - 戻りのアドレスの # 以降・?doc= は誰でも作れる値。合言葉（state）は、この端末で出した物と一致したときだけ使う。読み物の名前は決めた6つだけ
+//   - 読み物の本文は窓口（自分たちの GAS）から来るが、入れる前に決めた札・属性だけに絞る（docs.js の clean）。台本は CSP で動かない
+//   - 札: アプリの7日の札（辞書と同じ置き場・同じ公開元の localStorage）を使う。無ければ Google の札（このタブの中だけ・sessionStorage）
+//     ログアウトで両方を捨てる（辞書もログアウトになる）。Google 側の許可は取り消さない
 //     （取り消すと、同じアカウントの全端末と、同じログイン設定を使う他のシステムまで落ちるため）
+//   - 読み物の写し（Cache Storage）は、ログインが確かめられた後だけ置く。ログアウト・ログインの断りで消す
 // ログインは辞書と同じ「同じタブで Google へ移って戻る」方式。戻り先は辞書のアドレスで、辞書の boot.js が
 //   合言葉の頭（video-）を見て、札に触らずこの画面へ渡す（戻り先の登録を増やさないため）。
 (function () {
   'use strict';
-  var WEB_BUILD = 'video-web-2026-12-11a';
+  var WEB_BUILD = 'video-web-2026-12-17a';
   var cfg = window.AI_GUIDE_CONFIG || {};
   var TITLES = { BEGINNER: 'はじめてのAI', SAFETY: 'AI利活用 安全ガイド', GEMINI: 'Gemini はじめての使い方', CANVAS: 'Gemini Canvas で 資料からアプリまで', NOTEBOOK: 'Gemini Notebook はじめて' };
+  var DOC_TITLES = { 'guideline-basic': 'AI利活用 安全ガイド 基礎編', 'guideline-intro': 'AI利活用 安全ガイド 導入編', 'guideline-advanced': 'AI利活用 安全ガイド 応用編', gemini: 'Gemini 利用ガイド', canvas: 'Gemini Canvas 利用ガイド', notebook: 'Gemini Notebook 利用ガイド' };
+  var has = function (o, k) { return typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k); };
   var TOKEN_KEY = 'video_token_v1';            // { t: 札, exp: 期限 }
-  var STATE_KEY = 'video_oauth_state_v1';      // [{ s: 合言葉, t: 出した時刻, v: 動画, at: 位置 }]
+  var SESSION_KEY = 'storeops_session_v1';     // 辞書と同じ置き場: { s: アプリの札, exp: 期限（ミリ秒）, email }
+  var OLD_TOKEN_KEY = 'storeops_token_v1';     // 辞書が置く Google の札（約1時間）。生きていれば、ログインの画面を出さずにアプリの札へ替える
+  var DOC_CACHE = 'aidoc-v1';                  // 読み物の写し（Cache Storage）
+  var STATE_KEY = 'video_oauth_state_v1';      // [{ s: 合言葉, t: 出した時刻, v: 動画, at: 位置, d: 読み物 }]
   var STATE_MAX_AGE = 10 * 60 * 1000;          // 合言葉は10分・1回限り
   var AHEAD_SECONDS = 120;                     // 先読みは約2分先まで（窓口の同時の数を減らす）
   var SLOW_MS = 8000;                          // ここを超えたら「時間がかかっています」
@@ -1121,6 +1451,7 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
   var $ = function (id) { return document.getElementById(id); };
   var els = {
     gate: $('gate'), gateMsg: $('gate-msg'), gateWait: $('gate-wait'), gateNote: $('gate-note'), login: $('login'), inapp: $('inapp'), who: $('who'), account: $('account'), logout: $('logout'),
+    videos: $('videos'), noVideo: $('no-video'), doc: $('doc'), docTop: $('doc-top'), docBack: $('doc-back'), docWait: $('doc-wait'), docMsg: $('doc-msg'), docBee: $('doc-bee'), docs: $('docs'),
     room: $('room'), stage: $('stage'), cover: $('cover'), coverSpin: $('cover-spin'), coverText: $('cover-text'), coverBee: $('cover-bee'), video: $('video'), below: $('below'), got: $('got'), fill: $('fill'), fillText: $('fill-text'), subs: $('subs'), close: $('close'), ver: $('ver'),
     perf: $('perf'), perfBuilds: $('perf-builds'), perfTable: $('perf-table'), perfCounts: $('perf-counts'), perfOut: $('perf-burst-out')
   };
@@ -1154,13 +1485,39 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
     var tok = store.get(TOKEN_KEY);
     return tok && tok.t && tok.exp > Date.now() ? tok.t : '';
   }
+  // 辞書と分け合う置き場（同じ公開元の localStorage）。アプリの7日の札だけを読み書きする
+  var shared = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 覚えられなくても今は Google の札で使える */ } },
+    del: function (k) { try { localStorage.removeItem(k); } catch (e) { /* 同上 */ } }
+  };
+  function session() {
+    var s = shared.get(SESSION_KEY);
+    return s && typeof s.s === 'string' && s.s && s.exp > Date.now() + 60000 ? s.s : '';
+  }
+  function authed() { return !!(session() || token()); }
+  /** 辞書が置いた Google の札が生きていれば、このタブの札にする（ログインの画面を出さない）。アプリの札への替えは裏で */
+  function adoptOldToken() {
+    if (authed()) return;
+    var old = shared.get(OLD_TOKEN_KEY);
+    if (old && typeof old.t === 'string' && old.t && old.exp > Date.now() + 60000) { store.set(TOKEN_KEY, { t: old.t, exp: old.exp }); startSession(old.t); }
+  }
+  /** Google の札を、アプリの7日の札に替える（裏で・失敗しても Google の札のまま使える） */
+  function startSession(googleToken) {
+    if (!googleToken || session()) return;
+    api('startSession', { accessToken: googleToken }, { quiet: true, keep: true }).then(function (r) {
+      if (r && r.session && r.expiresAt > Date.now()) shared.set(SESSION_KEY, { s: r.session, exp: r.expiresAt, email: r.email });
+    }).catch(function () { /* 辞書の範囲の外などは Google の札で続ける */ });
+  }
 
   // ── 速さの記録（画面の中の時間）。中身（メール・動画の中身）は持たない。操作の名前とミリ秒・サーバーの ms・返事の大きさだけ
   var perfLog = [];
   var perfCount = { network: 0, retry: 0, stall: 0 };
-  var SERVER_PARTS = [['auth', 'ログインの確かめ'], ['cat', '一覧'], ['read', 'ドライブを読む'], ['log', '記録を書く']];
-  var PERF_LABELS = { login: 'ログイン（押してから一覧まで・人の操作を含む）', verify: 'ログインの確かめ（戻ってから一覧まで）', open: '押してから再生が始まるまで', 'open:2': '2本目を押してから再生が始まるまで', stall: '再生中に待った時間', whole: '読み込み終えるまで（古い iPhone の形）', 'api:videoVerify': '通信: ログインの確かめ', 'api:videoOpen': '通信: 最初の小分け', 'api:videoChunk': '通信: 次の小分け' };
-  var PERF_ORDER = ['login', 'verify', 'open', 'open:2', 'stall', 'whole', 'api:videoVerify', 'api:videoOpen', 'api:videoChunk'];
+  var SERVER_PARTS = [['auth', 'ログインの確かめ'], ['cat', '一覧'], ['read', 'ドライブを読む'], ['log', '記録を書く'], ['doc', '読み物を切り出す']];
+  var PERF_LABELS = { login: 'ログイン（押してから一覧まで・人の操作を含む）', verify: 'ログインの確かめ（戻ってから一覧まで）', open: '押してから再生が始まるまで', 'open:2': '2本目を押してから再生が始まるまで', stall: '再生中に待った時間', whole: '読み込み終えるまで（古い iPhone の形）',
+    doc: '読み物を押してから出るまで（窓口から）', 'doc:copy': '読み物を押してから出るまで（端末の写し）', 'doc:mem': '読み物を押してから出るまで（先読み済み）', 'doc:check': '読み物の確かめ（写しを出した後・裏で）',
+    'api:videoVerify': '通信: ログインの確かめ', 'api:videoDoc': '通信: 読み物', 'api:videoOpen': '通信: 最初の小分け', 'api:videoChunk': '通信: 次の小分け' };
+  var PERF_ORDER = ['login', 'verify', 'doc', 'doc:mem', 'doc:copy', 'doc:check', 'open', 'open:2', 'stall', 'whole', 'api:videoVerify', 'api:videoDoc', 'api:videoOpen', 'api:videoChunk'];
   function perfNote(what, t0, note, extra) {
     var row = { what: what, ms: Math.round(performance.now() - t0), note: note || '' };
     if (extra && extra.server && typeof extra.server === 'object') {
@@ -1233,13 +1590,21 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
       });
     })();
   }
+  /** 窓口を呼ぶ。札はアプリの7日の札を先に使う。その札が窓口に断られたら（期限切れ・止められた）、Google の札があれば1回だけそれで送り直す */
   function api(action, extra, o) {
     o = o || {};
+    var viaSession = !(extra && extra.accessToken) && !!session();
+    return call(action, extra, o, viaSession).catch(function (e) {
+      if (e.kind === 'auth' && viaSession && !e.denied && token()) return call(action, extra, o, false);
+      throw e;
+    });
+  }
+  function call(action, extra, o, viaSession) {
     var t0 = performance.now(), ctl = new AbortController(), timedOut = false;
     var timer = setTimeout(function () { timedOut = true; ctl.abort(); }, o.timeout || STOP_MS);
     var onOuter = function () { ctl.abort(); };
     if (o.signal) { if (o.signal.aborted) ctl.abort(); else o.signal.addEventListener('abort', onOuter); }
-    var body = Object.assign({ action: action, accessToken: token() }, extra || {});
+    var body = Object.assign({ action: action }, viaSession ? { session: session() } : { accessToken: token() }, extra || {});
     return fetch(cfg.apiUrl, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // 事前確認（preflight）の要らない送り方
       body: JSON.stringify(body), cache: 'no-store', credentials: 'omit', redirect: 'follow', signal: ctl.signal
@@ -1251,7 +1616,13 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
       try { data = JSON.parse(text); } catch (e) { throw new ApiError('接続できませんでした。', 'net'); }
       if (!o.quiet) perfNote('api:' + action, t0, data.ok ? '' : '断り', { server: data.ms, kb: Math.round(text.length / 1024) });
       if (!data.ok) {
-        if (data.auth) { store.del(TOKEN_KEY); throw new ApiError(data.error || 'ログインの期限が切れました。もう一度ログインしてください。', 'auth'); }
+        if (data.auth) {
+          // 期限切れ・止められた札は捨てる。アプリの札は、断り（範囲の外）なら捨てない（辞書では使える）。このタブの Google の札は捨てる
+          if (!o.keep) { if (!viaSession) store.del(TOKEN_KEY); else if (!data.denied) shared.del(SESSION_KEY); }
+          var ae = new ApiError(data.error || 'ログインの期限が切れました。もう一度ログインしてください。', 'auth');
+          ae.denied = !!data.denied;
+          throw ae;
+        }
         // retry の印＝窓口の一時的な失敗（やり直せば通る）。無いのは、やり直しても変わらない断り
         throw new ApiError(data.error || '処理できませんでした。', data.retry ? 'net' : 'refused');
       }
@@ -1309,7 +1680,7 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
   function login(resume) {
     var now = Date.now(), s = randomState();
     var pending = (store.get(STATE_KEY) || []).filter(function (x) { return now - x.t < STATE_MAX_AGE; }).slice(-3);
-    pending.push({ s: s, t: now, v: resume ? resume.v : '', at: resume ? resume.at : 0 });
+    pending.push({ s: s, t: now, v: resume && resume.v ? resume.v : '', at: resume && resume.at ? resume.at : 0, d: resume && resume.d ? resume.d : '' });
     store.set(STATE_KEY, pending);
     gateClear();
     els.login.disabled = true;
@@ -1335,21 +1706,22 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
     if (!t) return { error: 'ログインに失敗しました。もう一度お試しください。' };
     var sec = Math.max(60, Number(p.get('expires_in')) || 3600);
     store.set(TOKEN_KEY, { t: t, exp: now + (sec - 60) * 1000 });
-    return { ok: true, pressedAt: hit.t, resume: hit.v && Object.prototype.hasOwnProperty.call(TITLES, hit.v) ? { v: hit.v, at: Number(hit.at) || 0 } : null };
+    startSession(t);   // 裏でアプリの7日の札へ（次からはログインの画面を出さない）。いまの確かめは Google の札で進める
+    return { ok: true, pressedAt: hit.t, resume: has(TITLES, hit.v) ? { v: hit.v, at: Number(hit.at) || 0 } : null, doc: has(DOC_TITLES, hit.d) ? hit.d : '' };
   }
   function afterLogin(back) {
     var t0 = performance.now();
     showBusy('ログインを確かめています…');
     var slow = MB ? 0 : setTimeout(function () { showBusy('時間がかかっています（通信を確かめています）…'); }, SLOW_MS);   // ハチがあるときは部品が 8 秒を数える
-    api('videoVerify').then(function (res) {
+    // 確かめは読み物の口で（会社の4ドメイン）。動画も見られるか（いまは本部の1ドメイン）も一緒に返る
+    api('videoDoc', { doc: '' }).then(function (res) {
       clearTimeout(slow);
       perfNote('verify', t0);
       if (back && back.pressedAt) perfLog.push({ what: 'login', ms: Date.now() - back.pressedAt, note: '' });
       gateClear();
-      els.gate.hidden = true; els.room.hidden = false; els.who.hidden = false;
-      els.account.textContent = res.email + ' でログイン中';
-      els.perfBuilds.textContent = '画面 ' + WEB_BUILD + ' ／ 窓口 ' + (res.build || '不明');
-      if (back && back.resume) press(back.resume.v, back.resume.at);
+      els.gate.hidden = true; els.room.hidden = false;
+      noteWho(res);
+      if (back && back.resume && videoOk) press(back.resume.v, back.resume.at);
     }).catch(function (e) {
       clearTimeout(slow);
       if (e.kind === 'auth') { showGate(e.message, true); return; }
@@ -1358,14 +1730,200 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
         gateClear();
         els.gate.hidden = false; els.room.hidden = true; els.who.hidden = true;
         els.gateMsg.textContent = ''; els.gateMsg.hidden = true; els.gateNote.hidden = true; els.login.hidden = true;
-        MB.error(els.gateWait, { title: 'つながりませんでした', text: stopText(e), retryLabel: 'もう一度', onRetry: function () { if (token()) afterLogin(back); else login(); } });
+        MB.error(els.gateWait, { title: 'つながりませんでした', text: stopText(e), retryLabel: 'もう一度', onRetry: function () { if (authed()) afterLogin(back); else login(); } });
         return;
       }
       showGate(e.message + ' もう一度お試しください。', true);
       els.login.textContent = 'もう一度';
-      els.login.onclick = function () { if (token()) afterLogin(back); else login(); };
+      els.login.onclick = function () { if (authed()) afterLogin(back); else login(); };
     });
   }
+
+  // ── だれか・動画も見られるか（窓口の返事から）
+  var videoOk = false, roomReady = false;
+  function noteWho(res) {
+    if (!res || !res.email) return;
+    roomReady = true;
+    videoOk = res.video === true;
+    els.who.hidden = false;
+    els.account.textContent = res.email + ' でログイン中';
+    els.perfBuilds.textContent = '画面 ' + WEB_BUILD + ' ／ 窓口 ' + (res.build || '不明');
+    els.videos.hidden = !videoOk; els.noVideo.hidden = videoOk;
+    els.stage.hidden = !videoOk; els.room.classList.toggle('no-video', !videoOk);
+  }
+
+  // ── 読み物: 窓口から1つずつ受け取る。端末の写し（Cache Storage）があれば先に出し、裏で窓口に確かめる（版が同じなら中身は送られない）
+  var docMem = {}, cssMem = null, docInflight = {}, docChecked = {}, docSeq = 0, docWait = null, docShown = '';
+  function cacheUrl(name) { return location.origin + location.pathname.replace(/[^/]*$/, '') + '__aidoc/' + name; }
+  function cacheRead(name) {
+    if (!window.caches) return Promise.resolve(null);
+    return caches.open(DOC_CACHE).then(function (c) { return c.match(cacheUrl(name)); }).then(function (r) { return r ? r.json() : null; }).catch(function () { return null; });
+  }
+  function cacheWrite(name, obj) {
+    if (!window.caches || !session()) return;   // 写しは、7日の札でログインしている端末だけに置く（このタブだけの Google の札では置かない）
+    caches.open(DOC_CACHE).then(function (c) { return c.put(cacheUrl(name), new Response(JSON.stringify(obj), { headers: { 'Content-Type': 'application/json' } })); }).catch(function () { /* 置けなくても読める */ });
+  }
+  function docForget() {
+    docMem = {}; cssMem = null; docChecked = {};
+    if (window.caches) caches.delete(DOC_CACHE).catch(function () { /* 消せなくても次の確かめで断られる */ });
+  }
+  function knownDoc(key) {
+    if (docMem[key]) return Promise.resolve(docMem[key]);
+    return cacheRead('doc-' + key).then(function (d) {
+      if (d && typeof d.hash === 'string' && typeof d.html === 'string' && !docMem[key]) docMem[key] = { hash: d.hash, html: d.html, title: String(d.title || '') };
+      return docMem[key] || null;
+    });
+  }
+  function knownCss() {
+    if (cssMem) return Promise.resolve(cssMem);
+    return cacheRead('css').then(function (c) {
+      if (c && typeof c.hash === 'string' && typeof c.css === 'string' && !cssMem) cssMem = { hash: c.hash, css: c.css };
+      return cssMem;
+    });
+  }
+  /** 窓口に1つ頼む（同じ物を同時に2回頼まない）。持っている版の印を渡し、同じなら中身は送られない */
+  function fetchDoc(key) {
+    if (docInflight[key]) return docInflight[key];
+    var p = Promise.all([knownDoc(key), knownCss()]).then(function (k) {
+      return api('videoDoc', { doc: key, have: k[0] ? k[0].hash : '', cssHave: k[1] ? k[1].hash : '' });
+    }).then(function (res) {
+      if (typeof res.html === 'string') { docMem[key] = { hash: String(res.hash || ''), html: res.html, title: String(res.title || DOC_TITLES[key]) }; cacheWrite('doc-' + key, docMem[key]); }
+      else if (!(res.same && docMem[key])) throw new ApiError('読み物を読み込めませんでした。', 'net');
+      if (typeof res.css === 'string') { cssMem = { hash: String(res.cssHash || ''), css: res.css }; cacheWrite('css', cssMem); }
+      else if (!cssMem) throw new ApiError('読み物を読み込めませんでした。', 'net');
+      docChecked[key] = true;
+      noteWho(res);
+      return { doc: docMem[key], css: cssMem };
+    });
+    docInflight[key] = p;
+    var done = function () { if (docInflight[key] === p) delete docInflight[key]; };
+    p.then(done, done);
+    return p;
+  }
+  /** 押す前の先読み（指が乗った・選んだ）。ログインしていて、このページでまだ確かめていない物だけ */
+  function prefetchDoc(key) {
+    if (!has(DOC_TITLES, key) || docChecked[key] || docInflight[key] || !authed()) return;
+    fetchDoc(key).catch(function () { /* 押したときに、もう一度頼む */ });
+  }
+  function docWaitStart(text) {
+    els.docWait.hidden = false; els.docTop.hidden = false;
+    els.docMsg.hidden = false; els.docMsg.textContent = text;
+    els.docBee.textContent = '';
+    if (MB) { if (docWait) docWait.end(); docWait = MB.wait(els.docBee, { text: text, delay: 300, slowMs: SLOW_MS, slowText: SLOW_TEXT, onShown: function () { els.docMsg.hidden = true; } }); }
+  }
+  function docWaitEnd() {
+    if (docWait) { docWait.end(); docWait = null; }
+    els.docBee.textContent = ''; els.docMsg.textContent = ''; els.docWait.hidden = true;
+  }
+  function docMode(on) {
+    document.body.classList.toggle('in-doc', on);
+    els.doc.hidden = !on;
+  }
+  function renderDoc(key, d, c, land) {
+    docWaitEnd();
+    if (!window.AiDocView || !window.AiDocView.applyCss(c.css, c.hash)) throw new ApiError('この端末では読み物を表示できません。', 'refused');
+    window.AiDocView.unmount();
+    els.docs.textContent = '';
+    els.docs.appendChild(window.AiDocView.clean(d.html));
+    els.docTop.hidden = true;
+    docShown = key + ':' + d.hash + ':' + c.hash;
+    document.title = (d.title || DOC_TITLES[key]) + '｜AI教材';
+    window.AiDocView.mount(els.docs, {
+      land: land || '',
+      onBack: backToList,
+      onGo: function (k, at, fromAt) {
+        if (!has(DOC_TITLES, k)) return;
+        var st = history.state || {};
+        history.replaceState({ doc: key, land: fromAt || '', depth: st.depth || 0 }, '', location.search);   // 戻ったら、飛んだ所へ着く
+        openDoc(k, { land: at });
+      },
+      prefetch: prefetchDoc
+    });
+  }
+  function docUrl(key) { return '?doc=' + encodeURIComponent(key); }
+  /** 読み物を開く。o.land＝着く節・o.replace＝履歴を積まない・o.pop＝戻る／進むで来た */
+  function openDoc(key, o) {
+    o = o || {};
+    if (!has(DOC_TITLES, key)) return;
+    var st = history.state || {};
+    if (!o.pop) {
+      if (o.replace) history.replaceState({ doc: key, land: o.land || '', depth: st.depth || 0 }, '', docUrl(key));
+      else history.pushState({ doc: key, land: o.land || '', depth: (st.depth || 0) + 1 }, '', docUrl(key));
+    }
+    if (current) closePlayer();
+    docMode(true);
+    var my = ++docSeq, t0 = performance.now();
+    if (!authed()) { docMode(false); showGate(DOC_TITLES[key] + 'を読むには、ログインしてください。', false); els.login.onclick = function () { login({ d: key }); }; if (o.auto) login({ d: key }); return; }
+    Promise.all([knownDoc(key), knownCss()]).then(function (k) {
+      if (my !== docSeq) return;
+      // このページで窓口が確かめた版（先読みを含む）は、すぐ出して、もう頼まない
+      if (docChecked[key] && k[0] && k[1]) {
+        try { renderDoc(key, k[0], k[1], o.land); perfNote('doc:mem', t0); return; } catch (e) { /* 下で頼み直す */ }
+      }
+      var shown = '';
+      if (k[0] && k[1] && session()) {
+        try { renderDoc(key, k[0], k[1], o.land); shown = docShown; perfNote('doc:copy', t0); } catch (e) { shown = ''; }
+      }
+      if (!shown) docWaitStart('読み物を読み込んでいます…');
+      var t1 = performance.now();
+      return fetchDoc(key).then(function (r) {
+        if (my !== docSeq) return;
+        if (docShown !== key + ':' + r.doc.hash + ':' + r.css.hash) renderDoc(key, r.doc, r.css, o.land);
+        perfNote(shown ? 'doc:check' : 'doc', shown ? t1 : t0);
+      }).catch(function (e) {
+        if (my !== docSeq || e.kind === 'abort') return;
+        docFailed(key, e, !!shown, o);
+      });
+    });
+  }
+  function docFailed(key, e, shown, o) {
+    if (!(e instanceof ApiError)) e = new ApiError('読み物を読み込めませんでした。', 'net');   // 思わぬ誤りの中身は画面に出さない
+    if (e.kind === 'auth') {
+      // ログインが通らない: 出していた写しも下げて、端末の写しを消す
+      window.AiDocView.unmount(); els.docs.textContent = ''; docForget(); docMode(false);
+      showGate(e.message, true);
+      els.login.onclick = function () { login({ d: key }); };
+      return;
+    }
+    if (shown) return;   // 写しを出せている（窓口に届かないだけ）。次に開いたときに確かめる
+    docWaitEnd(); els.docWait.hidden = false; els.docTop.hidden = false; els.docMsg.hidden = true;
+    var again = function () { openDoc(key, { replace: true, land: o.land }); };
+    if (MB && canRetryAlone(e)) { MB.error(els.docBee, { title: 'つながりませんでした', text: stopText(e), retryLabel: 'もう一度', onRetry: again }); return; }
+    els.docMsg.hidden = false; els.docMsg.textContent = e.message || '読み物を読み込めませんでした。';
+    if (e.kind !== 'refused') { var b = document.createElement('button'); b.type = 'button'; b.className = 'primary'; b.textContent = 'もう一度'; b.addEventListener('click', again); els.docBee.appendChild(b); }
+  }
+  /** 一覧へ戻る（一覧から開いた読み物なら、履歴を一覧まで戻す） */
+  function backToList() {
+    var st = history.state || {};
+    if (listInHistory && st.depth > 0) { history.go(-st.depth); return; }
+    history.replaceState({ depth: 0 }, '', location.pathname);
+    showList();
+  }
+  function showList() {
+    ++docSeq;
+    docWaitEnd();
+    if (window.AiDocView) window.AiDocView.unmount();
+    els.docs.textContent = ''; docShown = '';
+    docMode(false);
+    document.title = 'AI教材';
+    window.scrollTo(0, 0);
+    // 読み物から入ったときは、一覧はまだ開いていない（窓口の確かめは読み物で済んでいる＝そのまま一覧を出す）
+    if (roomReady) { gateClear(); els.gate.hidden = true; els.room.hidden = false; }
+    else if (authed()) afterLogin(null);
+    else showGate('');
+  }
+  var listInHistory = false;
+  window.addEventListener('popstate', function () {
+    var st = history.state || {};
+    if (has(DOC_TITLES, st.doc)) openDoc(st.doc, { pop: true, land: st.land });
+    else showList();
+  });
+  els.docBack.addEventListener('click', backToList);
+  document.querySelectorAll('[data-doc]').forEach(function (b) {
+    b.addEventListener('click', function () { openDoc(b.dataset.doc); });
+    b.addEventListener('pointerenter', function () { prefetchDoc(b.dataset.doc); });
+    b.addEventListener('focus', function () { prefetchDoc(b.dataset.doc); });
+  });
 
   // ── 再生: 受け取りは、いつも1本だけ動かす
   var current = null, opened = 0, subsOn = true, subTrack = null;
@@ -1485,7 +2043,7 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
       }
       return;
     }
-    if (!token()) { showGate('ログインの期限が切れました。もう一度ログインしてください。', true); login({ v: key, at: at || 0 }); return; }
+    if (!authed()) { showGate('ログインの期限が切れました。もう一度ログインしてください。', true); login({ v: key, at: at || 0 }); return; }
     stopCurrent();
     var p = current = { key: key, t0: performance.now(), ac: new AbortController(), got: {}, appendedAt: {}, chunks: null, total: 0, at: at || 0, waitT0: performance.now(), started: false, stallT0: 0, dead: false, failed: false, ready: false, nth: ++opened, percent: 0, slow: false, quota: 0 };
     markCurrent(key);
@@ -1822,7 +2380,11 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
   els.close.addEventListener('click', closePlayer);
   els.logout.addEventListener('click', function () {
     closePlayer();
+    // この端末の札を全部捨てる（アプリの札は辞書と同じ物なので、辞書もログアウトになる）。読み物の写しも消す
     store.del(TOKEN_KEY); store.del(STATE_KEY);
+    shared.del(SESSION_KEY); shared.del(OLD_TOKEN_KEY); shared.del('storeops_role_v1');
+    docForget();
+    roomReady = false;
     els.account.textContent = '';
     showGate('ログアウトしました。');
   });
@@ -1841,8 +2403,15 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
     return;
   }
   var back = consumeRedirect();
-  if (back && back.error) { showGate(back.error, true); return; }
-  if (token()) afterLogin(back);
+  // 開く読み物: ログインから戻ったなら合言葉に覚えた物、そうでなければアドレスの ?doc=（決めた6つだけ）
+  var askDoc = back && back.doc ? back.doc : (new URLSearchParams(location.search).get('doc') || '');
+  if (!has(DOC_TITLES, askDoc)) askDoc = '';
+  if (back && back.error) { showGate(back.error, true); if (askDoc) els.login.onclick = function () { login({ d: askDoc }); }; return; }
+  adoptOldToken();
+  if (askDoc) { openDoc(askDoc, { replace: true, auto: !back }); return; }
+  listInHistory = true;
+  history.replaceState({ depth: 0 }, '', location.pathname);
+  if (authed()) afterLogin(back);
   else { store.del(TOKEN_KEY); showGate(''); }   // 案内は上の1行にある（同じ文を2つ出さない）
 })();
 </script>
