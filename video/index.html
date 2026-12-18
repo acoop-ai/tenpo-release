@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZLNdaCs7Vyi5pvMAfA7XYWfb7+3gINzvaElHCf+RNFI=' 'sha256-dsOgWoexqLIeVT0a5RYN+mVaPBOqbkrcSfZyx7Z77Iw=' 'sha256-0BPj3LtKG4uqDLL1Jbdr1SVByXtXepQzvq6y8GNEdRY=' 'sha256-X1KdO3cKKCsz/XanhkGhYUGuS8qHDHGFpPr4KFBZIrg=' 'sha256-5fsB/jcOyAouzkfRVLPtI5AxvsG7+/n/SQZEgDaJFSA='; style-src 'sha256-mpDYepDsalZrtZxMiX35Bmm6v6WVfvEaNtyvnOubPZ8=' 'sha256-Pq5nAaY8FQm25nMHGCAyZ2uCnCQCla5h14bWuWReYGQ='; img-src data:; media-src blob:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZLNdaCs7Vyi5pvMAfA7XYWfb7+3gINzvaElHCf+RNFI=' 'sha256-dsOgWoexqLIeVT0a5RYN+mVaPBOqbkrcSfZyx7Z77Iw=' 'sha256-0BPj3LtKG4uqDLL1Jbdr1SVByXtXepQzvq6y8GNEdRY=' 'sha256-QYLZCMRqg5Qniw+u+J8UI2lSlfCwjVzUTxbv1dJtUFA=' 'sha256-bfSr2qq8TXxW5EZup8g2NBUKoickcQ5eVJ+hEap8aUU='; style-src 'sha256-mpDYepDsalZrtZxMiX35Bmm6v6WVfvEaNtyvnOubPZ8=' 'sha256-oCa6wBBvVuUkaANJ1KvcVapWcpxQ/uLWoTjumFCk40A='; img-src data:; media-src blob:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>AI教材</title>
 <script>// Google から戻ったアドレスの # 以降（ログインの札）を、ほかの台本より先に取り出してアドレスから消す。
 // 消さないと、履歴・画面のアドレス欄に札が残る。取り出した値は app.js が合言葉（state）と照らしてから使う
@@ -282,6 +282,11 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
   .gate-wait .mb-wtxt, .cover-bee .mb-wtxt { min-width: 0; }   /* 幅 375 の枠（約 310〜330px）に、ハチの舞台 136px と字を並べて収める（字は折り返す） */
 }
 @media print { .bar .who, .foot, .tools { display: none; } }
+/* 読み物: 2つ目からの節は、画面に近づくまで並べない（新しいタブの最初の並べを軽く）。並べ終えたら、ふだんどおり */
+#docs [data-later] { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+#docs [data-ready] { content-visibility: visible; }
+/* 読み物は、開いたらすぐ読める（ポータルの中のときの、0.6 秒かけて浮かび上がる動きを使わない。動いている間は上の帯の下の表の見出しの位置もずれる） */
+#docs .animate-in, #docs .animate-in-manual { animation: none; }
 </style>
 <script>window.AI_GUIDE_CONFIG={"clientId":"1072945615483-74jadmaet56chvhkfh2cpt4ae9dvh140.apps.googleusercontent.com","apiUrl":"https://script.google.com/macros/s/AKfycbxrVeOFC-rlPXQUWiB8rllZ4KIkrUPcaNp87hvlCnY0jCOwKTdf-VWsAB_Wb_dOAZk/exec","redirectUri":"https://acoop-ai.github.io/tenpo-release/"};</script>
 </head>
@@ -1165,6 +1170,13 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
     var bar = vg ? vg.querySelector('.vg-bar') : (gl ? gl.querySelector('header') : null);
     var toc = vg ? vg.querySelector('.vg-toc') : null;
     var narrowToc = function () { return !!toc && window.innerWidth < 1024; };
+    // ── 節の一覧。新しいタブの最初の並べを軽くするため、2つ目からの節は画面に近づくまで並べない（data-later）。
+    //    手が空いたときに1節ずつ並べ終える（data-ready）。どの寸法も読む前に付ける
+    var secs = vg ? Array.prototype.slice.call(vg.querySelectorAll('.vg-sec')) : (gl ? Array.prototype.slice.call(gl.querySelectorAll('[data-gl-sec]')) : []);
+    var pending = secs.slice(1);
+    pending.forEach(function (el) { el.setAttribute('data-later', ''); });
+    function ready(el) { if (!el.hasAttribute('data-later')) return; el.removeAttribute('data-later'); el.setAttribute('data-ready', ''); }
+    function readyUpTo(el) { var i = secs.indexOf(el); for (var k = 1; k <= i; k++) ready(secs[k]); pending = pending.filter(function (x) { return x.hasAttribute('data-later'); }); }
     var offset = function () { return (bar ? bar.offsetHeight : 0) + (narrowToc() ? toc.offsetHeight : 0); };
 
     // ── 戻る・ほかの読み物へ（読み物の外の画面へ渡す）
@@ -1178,8 +1190,7 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
     listen(root, 'pointerover', pre, { passive: true });
     listen(root, 'focusin', pre);
 
-    // ── 節の一覧と、いまの節
-    var secs = vg ? Array.prototype.slice.call(vg.querySelectorAll('.vg-sec')) : (gl ? Array.prototype.slice.call(gl.querySelectorAll('[data-gl-sec]')) : []);
+    // ── いまの節
     var idOf = function (el) { return vg ? el.id.slice(3) : el.id; };
     var elOf = function (sid) { var el = document.getElementById(vg ? 'vg-' + sid : sid); return el && root.contains(el) ? el : null; };
     var shownSec = secs.length ? idOf(secs[0]) : '';
@@ -1228,6 +1239,7 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
     }
     function jump(sid, landing) {
       var el = elOf(sid); if (!el) return;
+      var sec = el.closest('.vg-sec, [data-gl-sec]'); if (sec) readyUpTo(sec);
       if (!landing) pushHist();
       cur.pinned = sid; paintCurrent(sid);
       var menu = root.querySelector('[data-gl-menu-panel]'); if (menu && !menu.hidden) toggleMenu(false);
@@ -1315,6 +1327,8 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
       var fh = document.createElement('div'); fh.className = 'vg-fh'; fh.setAttribute('aria-hidden', 'true'); fh.hidden = true;
       (vg || root).appendChild(fh);
       var paint = function () {
+        var later = wrap.closest('[data-later]');   // まだ並べていない節: 画面に入るまでは中を測らない（入ったら、その節を並べてから）
+        if (later) { var lr = later.getBoundingClientRect(); if (lr.bottom <= 0 || lr.top >= window.innerHeight) { fh.hidden = true; return; } ready(later); }
         var topPx = offset();
         var hr = table.tHead.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
         if (!(hr.top < topPx && wr.bottom > topPx + hr.height + 4)) { fh.hidden = true; return; }
@@ -1336,6 +1350,19 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
       var setTop = function () { vg.style.setProperty('--vg-top', bar.offsetHeight + 'px'); };
       setTop(); listen(window, 'resize', setTop);
     }
+
+    // ── 残りの節を、手が空いたときに1節ずつ並べる（画面に近づいた節は、ブラウザが先に並べる）
+    var idle = window.requestIdleCallback ? function (f) { return window.requestIdleCallback(f, { timeout: 1500 }); } : function (f) { return setTimeout(f, 200); };
+    var unIdle = window.cancelIdleCallback ? function (id) { window.cancelIdleCallback(id); } : clearTimeout;
+    var idleId = 0;
+    var step = function () {
+      idleId = 0;
+      var el = pending.shift(); if (!el) return;
+      ready(el); void el.offsetHeight;
+      if (pending.length) idleId = idle(step);
+    };
+    if (pending.length) idleId = idle(step);
+    cur.off.push(function () { if (idleId) unIdle(idleId); });
 
     // ── 着く（ほかの読み物から来たとき・戻ったとき）。ふだんは先頭から
     window.scrollTo(0, 0);
@@ -1429,7 +1456,7 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
 //   合言葉の頭（video-）を見て、札に触らずこの画面へ渡す（戻り先の登録を増やさないため）。
 (function () {
   'use strict';
-  var WEB_BUILD = 'video-web-2026-12-17a';
+  var WEB_BUILD = 'video-web-2026-12-18a';
   var cfg = window.AI_GUIDE_CONFIG || {};
   var TITLES = { BEGINNER: 'はじめてのAI', SAFETY: 'AI利活用 安全ガイド', GEMINI: 'Gemini はじめての使い方', CANVAS: 'Gemini Canvas で 資料からアプリまで', NOTEBOOK: 'Gemini Notebook はじめて' };
   var DOC_TITLES = { 'guideline-basic': 'AI利活用 安全ガイド 基礎編', 'guideline-intro': 'AI利活用 安全ガイド 導入編', 'guideline-advanced': 'AI利活用 安全ガイド 応用編', gemini: 'Gemini 利用ガイド', canvas: 'Gemini Canvas 利用ガイド', notebook: 'Gemini Notebook 利用ガイド' };
@@ -1722,6 +1749,7 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
       els.gate.hidden = true; els.room.hidden = false;
       noteWho(res);
       if (back && back.resume && videoOk) press(back.resume.v, back.resume.at);
+      prefetchRest();
     }).catch(function (e) {
       clearTimeout(slow);
       if (e.kind === 'auth') { showGate(e.message, true); return; }
@@ -1810,6 +1838,24 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
     els.docMsg.hidden = false; els.docMsg.textContent = text;
     els.docBee.textContent = '';
     if (MB) { if (docWait) docWait.end(); docWait = MB.wait(els.docBee, { text: text, delay: 300, slowMs: SLOW_MS, slowText: SLOW_TEXT, onShown: function () { els.docMsg.hidden = true; } }); }
+  }
+  /** 一覧を開いたら、まだ端末に無い読み物を、少し後に1つずつ受け取っておく（はじめての1回だけ・最大6往復。動画を開いている間はしない） */
+  var restTimer = 0;
+  function prefetchRest() {
+    if (restTimer || !window.caches || !session()) return;
+    restTimer = setTimeout(function () {
+      restTimer = 0;
+      var keys = Object.keys(DOC_TITLES);
+      (function one(i) {
+        if (i >= keys.length || current || !session()) return;
+        var key = keys[i];
+        if (docChecked[key] || docInflight[key]) { one(i + 1); return; }
+        knownDoc(key).then(function (d) {
+          if (d) { one(i + 1); return; }   // 端末にある＝開いたときに確かめる
+          fetchDoc(key).then(function () { one(i + 1); }, function () { /* 届かないときは、やめる（押したときに頼む） */ });
+        });
+      })(0);
+    }, 1500);
   }
   function docWaitEnd() {
     if (docWait) { docWait.end(); docWait = null; }
@@ -1908,7 +1954,7 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
     document.title = 'AI教材';
     window.scrollTo(0, 0);
     // 読み物から入ったときは、一覧はまだ開いていない（窓口の確かめは読み物で済んでいる＝そのまま一覧を出す）
-    if (roomReady) { gateClear(); els.gate.hidden = true; els.room.hidden = false; }
+    if (roomReady) { gateClear(); els.gate.hidden = true; els.room.hidden = false; prefetchRest(); }
     else if (authed()) afterLogin(null);
     else showGate('');
   }
