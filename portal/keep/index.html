@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-USKwEI0kIqUkXrZtX1BRNj1i4mSlceeZESAJJRESwDU='; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>業務ポータルの覚え portal-keep-2026-12-22a</title>
+</head>
+<body>
+<p>業務ポータルが、選んだ立場とカードの並びをこのブラウザに覚えるためのページです。</p>
+<script>(function () {
+  'use strict';
+  var ALLOW = /^https:\/\/\d{1,12}-atari-embeds\.googleusercontent\.com$/;
+  var PRE = 'acoop-portal-';
+  function ok(key, v) {
+    if (typeof v !== 'string') return false;
+    if (key === 'role') return /^[A-Za-z0-9_-]{1,24}$/.test(v);
+    if (key !== 'order' || v.length > 20000) return false;
+    try { var o = JSON.parse(v); return !!o && typeof o === 'object'; } catch (e) { return false; }
+  }
+  function get(key) { try { var v = localStorage.getItem(PRE + key); return ok(key, v) ? v : null; } catch (e) { return null; } }
+  function ready(origin) { window.parent.postMessage({ keep: 'acoop-portal', v: 1, type: 'ready', data: { role: get('role'), order: get('order') } }, origin); }
+  if (window.parent === window) return;
+  window.addEventListener('message', function (e) {
+    var m = e.data;
+    if (e.source !== window.parent || !ALLOW.test(e.origin) || !m || m.keep !== 'acoop-portal' || m.v !== 1) return;
+    if (m.type === 'get') { ready(e.origin); return; }
+    if (m.type !== 'put' || (m.key !== 'role' && m.key !== 'order')) return;
+    var done = false;
+    try {
+      if (m.value === null) { localStorage.removeItem(PRE + m.key); done = true; }
+      else if (ok(m.key, m.value)) { localStorage.setItem(PRE + m.key, m.value); done = true; }
+    } catch (err) { done = false; }
+    window.parent.postMessage({ keep: 'acoop-portal', v: 1, type: 'done', key: m.key, ok: done }, e.origin);
+  });
+  var up = window.location.ancestorOrigins;
+  if (up && up.length && ALLOW.test(up[0])) ready(up[0]);
+})();</script>
+</body>
+</html>
