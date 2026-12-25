@@ -35,6 +35,11 @@ var STORE_ORDER = [
   var ME = null;                 // statusStart の返事（役目・見られる店・要約）
   var SUM = null, TREE = null, TREE_P = null;   // いま見ている店の要約・木（DATA の写し）
   var DATA = {}, CUR = '';                      // 店のコード → { sum, tree, p }（ページを開いている間だけ）
+  // s1225a: 見える範囲（PO 2026-12-25「他店も見えても問題ないので、全員許可してください」）。決めるのは窓口（返事の all）・ここは出す物を合わせるだけ
+  //   isHq＝本部だけの物（分析レポート・動画の入口・3-2 の掘り下げ）／seeAll＝全店の数（全店のいま・ほかの店・店ごとの違い）。店のアカウントは、自分の店から開くのは前と同じ
+  function isHq() { return !!ME && (ME.role === 'hq' || ME.role === 'admin'); }
+  function seeAll() { return isHq() || (!!ME && ME.all === true); }
+  function myStore() { return ME && ME.role === 'store' ? String((ME.stores || [])[0] || '') : ''; }
   function useStore(code) { if (code) LASTSTORE = code; CUR = code; var d = DATA[code] || (DATA[code] = {}); SUM = d.sum || null; TREE = d.tree || null; TREE_P = d.p || null; }
   function N() { return (TREE || SUM || { N: {} }).N; }
   function TX(i) { var d = TREE || SUM, t = d && d.tx; return t ? (Array.isArray(t) ? t[i] : t[String(i)]) : ''; }
@@ -100,7 +105,7 @@ var STORE_ORDER = [
   }
   /** いまの場所の名前（来た所の札・利用ガイドの「いまここ」） */
   function placeName() {
-    var v = S.view, hq = ME && (ME.role === 'hq' || ME.role === 'admin');
+    var v = S.view, hq = seeAll();
     if (v === 'home' || v === 'status') {
       if (!CUR) return hq ? '全店のいま' : 'いまの様子';
       var n = (SUM || TREE) && S.path.length > 1 ? N()[S.path[S.path.length - 1]] : null;
@@ -208,7 +213,7 @@ var STORE_ORDER = [
   // ── 左のサイド（11/17e PO「ヘッダよりもサイドに目次や地図を設置しないと、今自分がどこにいるのか分かりづらい」）
   //   画面の木（いまの画面に色の面と「いまここ」）・その下に、いまの画面の中の段（本文と連動して光る）。段の要素は持たず、id だけを持つ（描くたびに作り直す）
   var SPY = { pin: '', raf: 0 };
-  function curScr() { var v = S.view; if (v === 'home' || v === 'status') return CUR ? 'home' : (ME && (ME.role === 'hq' || ME.role === 'admin') ? 'map' : 'home'); return v; }
+  function curScr() { var v = S.view; if (v === 'home' || v === 'status') return CUR ? 'home' : (seeAll() ? 'map' : 'home'); return v; }
   function secLabel(el) {
     if (el.matches('.ai')) return 'AI のコメント';
     if (el.matches('details')) return 'くわしく';
@@ -219,9 +224,10 @@ var STORE_ORDER = [
     return t.length > 18 ? t.slice(0, 17) + '…' : t;
   }
   function sideItems(v) {
-    var out = '', hq = ME && (ME.role === 'hq' || ME.role === 'admin'), n = 0, seenDet = false;
+    var out = '', hq = seeAll(), n = 0, seenDet = false;
     if (v === 'home' && hq) {
       out += '<button type="button" class="si pl' + (CUR ? '' : ' cur') + '" data-view="home-map">全店のいま</button>';
+      var own = myStore(); if (own && own !== String(CUR)) out += '<button type="button" class="si pl" data-store="' + esc(own) + '">' + esc(storeName(own)) + 'のいま（自店）</button>';   // s1225a: 店のアカウントが、全店・ほかの店を見ているときの帰り道
       if (CUR) out += '<button type="button" class="si pl cur" data-sx="lvtop">' + esc(storeName(CUR)) + 'のいま</button>';
     }
     if (v === 'guide') {
@@ -386,7 +392,7 @@ var STORE_ORDER = [
    *  店のアカウントは本部だけの行き先へ行かない（ガイドの店の版に札が無い・ここでも断る）。店を選ぶ物は、自店（店）か最後に見た店（本部）で開く */
   var LASTSTORE = '';
   function gdJump(spec) {
-    var a = String(spec || '').split('|'), scr = a[0], o = {}, hq = ME && (ME.role === 'hq' || ME.role === 'admin');
+    var a = String(spec || '').split('|'), scr = a[0], o = {}, hq = seeAll();
     a.slice(1).forEach(function (x) { var i = x.indexOf('='); if (i > 0) o[x.slice(0, i)] = x.slice(i + 1); });
     if (scr === 'hnav' || scr === 'find' || scr === 'apps') {   // 画面を替えずに、その部品を光らせる
       var el = document.getElementById(scr === 'hnav' ? 'hnav' : scr === 'find' ? 'hsearch' : 'sideapps');
@@ -395,7 +401,7 @@ var STORE_ORDER = [
       if (scr === 'find') { var q = document.getElementById('q1'); if (q) { q.focus(); var r1 = document.getElementById('r1'); r1.innerHTML = qExamples(); r1.classList.add('on'); } }
       return;
     }
-    if ((scr === 'map' && !hq) || (scr === 'admin' && !(ME && ME.role === 'admin'))) { toast('この行き先は、本部の方だけです'); return; }
+    if ((scr === 'map' && !hq) || (scr === 'admin' && !(ME && ME.role === 'admin'))) { toast('この行き先は、このアカウントでは開けません'); return; }
     if (['home', 'map', 'month', 'event', 'year', 'dept', 'wx', 'admin'].indexOf(scr) < 0) return;
     pushHist('');   // ガイドから移る＝「← 利用ガイドに戻る」の札が出る・「← ひとつ前に戻る」でもガイドへ
     if (o.an && AN[o.an]) S.an = o.an;
@@ -408,10 +414,10 @@ var STORE_ORDER = [
       S.view = 'status'; S.path = ['S']; S.open = [];
     } else {
       S.view = scr;
-      if (scr === 'month' && hq && !CUR) { var mc = LASTSTORE || firstStore(); if (mc) useStore(mc); }   // 今月の型の「掘る」は店の数＝本部は最後に見た店で
+      if ((scr === 'month' || o.sec === 'rain') && hq && !CUR) { var mc = LASTSTORE || firstStore(); if (mc) useStore(mc); }   // 今月の型の「掘る」は店の数＝本部は最後に見た店で
     }
     render({ top: true });
-    if ((scr === 'home' || scr === 'month') && CUR) ensureTree();
+    if ((scr === 'home' || scr === 'month' || o.sec === 'rain') && CUR) ensureTree();
     if (o.sec) gdLand(o.sec);
   }
   function firstStore() { var M = ME && ME.map; return M && M.areas.length && M.areas[0].stores.length ? String(M.areas[0].stores[0].c) : ''; }
@@ -445,18 +451,18 @@ var STORE_ORDER = [
    *  結果票の中で飛べる印（id）は章まで: 広告＝店舗別・号別・エリア別と部門別・掘り下げる／52週MD＝部門の章。品・号ごとの印は結果票に無い（次の結果票の版で足す候補） */
   var ADMD_DEPT = { '青果': 'seika-md', '精肉': 'niku-md', '水産': 'suisan-md', '惣菜': 'sozai-md', '日配': 'nichi-md', '一般食品': 'shoku-md', '菓子': 'kashi-md' };
   function admdLinks(kind, deptNm) {
-    if (!(ME && (ME.role === 'hq' || ME.role === 'admin'))) return '';   // 店のアカウントには出さない（窓口の分析レポートの口も、店には中身を返さない）
+    if (!isHq()) return '';   // 店のアカウントには出さない（窓口の分析レポートの口も、店には中身を返さない）
     var dk = ADMD_DEPT[deptBase(deptNm || '')];
     var L = kind === 'md' ? [[dk || 's0m', dk ? deptBase(deptNm) + 'の52週MD の章' : '52週MD の章']] : [['area-store', '店舗別の表'], ['area-issue', '号別の表'], ['area-dept', 'エリア別・部門別'], ['s-dig', '掘り下げる（品まで）']];
     return '<div class="admd"><span class="lb">' + (kind === 'md' ? '52週MD' : '広告の効き') + 'を結果票の原本で見る（本部だけ・新しいタブ）</span>' + L.map(function (x) { return extA('reports/#/ADMD/' + x[0], esc(x[1]), 'chip'); }).join('') + '</div>';
   }
   /** ほかの画面への入口（上の帯の「ほかの画面」）。分析レポートと動画は本部・管理者だけに出す（見られる範囲は、それぞれの窓口が呼び出しのたびに決める）。新しいタブで開く */
   function appLinks() {
-    var hq = ME && (ME.role === 'hq' || ME.role === 'admin');
+    var hq = isHq();
     var L = (hq ? [['reports/', '分析レポート', '結果票・売れ方ロス天気（本部だけ）'], ['video/', 'AI教材の動画', '学ぶ（本部のドメイン）']] : []).concat([['classic/', '前の辞書の画面', '話題の棚・教える・テーマ索引・天気の根拠の図']]);
     return L.map(function (x) { return '<a href="' + x[0] + '" target="_blank" rel="noopener" title="' + esc(x[1]) + '（新しいタブで開きます・この画面はそのまま）">' + esc(x[1]) + EXT + '<small>' + esc(x[2]) + '</small></a>'; }).join('');
   }
-  function roleLabel() { return ME.role === 'store' ? '店・' + (ME.label || '') : ME.role === 'hq' ? '本部' : ME.role === 'admin' ? '管理者' : '役目なし'; }
+  function roleLabel() { return ME.role === 'store' ? '店・' + (ME.label || '') : ME.role === 'hq' ? '本部' : ME.role === 'admin' ? '管理者' : ME.role === 'view' ? '全店' : '役目なし'; }
   /** 来た所の札（その下の帯の左）。字は「← 部門ごと（惣菜）に戻る」。スマホでは（ ）の中を隠す */
   function fromChip() {
     var f = S.from && FROMS[S.from], w = $('#fromwrap'); if (!w) return;
@@ -472,7 +478,7 @@ var STORE_ORDER = [
   //   いまいる所（全店のいま › 店 › 部門 › 中分類 › クラス）を1行で。名前を押すとその段へ・▾ で同じ段のほかの店・部門に替える（店は正の店の並び・エリアでまとめる・探す欄は字のゆれを吸収）。
   //   本部の地図では、いま開いている（選んでいる）立体の店・部門が「いまいる所」。替えても、読んでいた図・節の高さはそのまま（ancGet / ancPut）・開いていた図（曜日ごとの図）も開いたまま。
   //   往復: 手元にある数は 0・店の木が要るときだけ 1（前と同じ・待つ間は、いまの図に待ちの印）。替える前の見方は履歴に積む（「← ひとつ前に戻る」で戻る）。
-  //   店のアカウントの一覧は、自分の所属の店だけ（ほかの店は窓口が返さない＝画面で隠すだけにしない）
+  //   全店を見られないアカウントの一覧は、自分の所属の店だけ（ほかの店は窓口が返さない＝画面で隠すだけにしない）
   var CRM = null, CP = { el: null, kind: '', i: -1, btn: null, keys: null }, SWP = '', MKS = { a: '売上', q: '販売', c: '来客', u: '単価' };
   function mapStoreOf(code) { var M = ME && ME.map, f = null; if (M) M.areas.forEach(function (a) { a.stores.forEach(function (s) { if (String(s.c) === String(code)) f = s; }); }); return f; }
   function treeOf(code) { var d = DATA[code]; return d && d.tree ? d.tree : null; }
@@ -537,7 +543,7 @@ var STORE_ORDER = [
   /** 帯の段（名前・押した先・▾ の種類） */
   function crumbModel() {
     if (!ME || !(S.view === 'home' || S.view === 'status')) return null;
-    var hq = ME.role === 'hq' || ME.role === 'admin', segs = [];
+    var hq = seeAll(), segs = [];
     if (!CUR) {
       if (!hq) return null;
       var R = mapRange(), f = R ? R.f : null;
@@ -577,6 +583,11 @@ var STORE_ORDER = [
     if (CP.el && CP.i === i) { crumbClose(true); return; }
     crumbClose();
     var sg = CRM && CRM.segs[i]; if (!sg || !sg.dd) return;
+    if (sg.dd === 'store' && seeAll() && !ME.map) {   // s1225a: 店のアカウントで、全店の地図が届く前に押した
+      var mp = mapLoad(); toast('店の一覧を読み込んでいます…');
+      if (mp) mp.then(function () { if (!ME.map) { toast('店の一覧を受け取れませんでした（' + (MAP_ERR || '通信') + '）。もう一度押してください。'); return; } var b2 = $('#crumb [data-cdd="' + i + '"]'); if (b2 && CRM && CRM.segs[i] && CRM.segs[i].dd === 'store') crumbOpen(i, b2); });
+      return;
+    }
     var L = crumbList(sg); if (!L || !L.keys.length) { toast('替えられる物がありません'); return; }
     var el = document.createElement('div'); el.id = 'cpop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', L.title);
     el.innerHTML = '<div class="cph">' + esc(L.title) + '<small>' + esc(L.note) + '</small></div>' + (L.find ? '<input type="search" id="cpq" autocomplete="off" placeholder="' + esc(L.find) + '" aria-label="' + esc(L.find) + '">' : '') +
@@ -602,7 +613,7 @@ var STORE_ORDER = [
     var grp = function (g) { return '<div class="cpg" role="presentation">' + esc(g) + '</div>'; };
     if (sg.dd === 'store' || sg.dd === 'mstore' || sg.dd === 'mpick') {
       var cur = sg.dd === 'mpick' ? '' : String(sg.dd === 'store' ? CUR : CRM.f.code), n = 0;
-      if (M && (ME.role === 'hq' || ME.role === 'admin')) {
+      if (M && seeAll()) {
         var arn = sg.dd !== 'store' ? mapAr(M) : '', d = sg.dd !== 'store' ? mapDep(M) : '';
         M.areas.forEach(function (a) {
           if (arn && a.nm !== arn) return;
@@ -754,16 +765,17 @@ var STORE_ORDER = [
   // ── 読んでいた所（s1125a）: 帯のすぐ下の線にかかっている図・節（内側の物から）と、その高さ。描き直したあと、同じ鍵の物を同じ高さへ（無ければ外側の物へ）
   //   s1127c: 行（店の掘り下げの行＝data-id・全店のいまの札と行＝data-mtog）・「大きく開く」・店を開く釦・分析の札も鍵に（同じ店・部門・分類の行は、どの段・どの店の画面でも同じ鍵）。
   //   本文の中で押したときは、押した物の高さを「見ていた所」にする（押した物と、そのまわりの物を、移った後も同じ高さに）
-  var AK = [['[data-id]', 'row', 'data-id'], ['[data-mtog]', 'mt', 'data-mtog'], ['[data-drill]', 'drill', 'data-drill'], ['[data-store]', 'store', 'data-store'], ['.tile[data-an]', 'an', 'data-an']];
+  var AK = [['[data-id]', 'row', 'data-id'], ['[data-mtog]', 'mt', 'data-mtog'], ['[data-drill]', 'drill', 'data-drill'], ['[data-store]', 'store', 'data-store'], ['.tile[data-an]', 'an', 'data-an'], ['[data-anhome]', 'anhome', 'data-anhome']];
   function ancList() {
     var cnt = {};
-    return $$('.dov[data-dovsk], .c3s, .tmx, .tma, .box.anf, h2.sec[id], h3.mh[id], #lvtop, [data-id], [data-mtog], [data-drill], [data-store], .tile[data-an]', main).map(function (el) {
+    return $$('.dov[data-dovsk], .c3s, .tmx, .tma, .box.anf, .box.wxme, h2.sec[id], h3.mh[id], #lvtop, [data-id], [data-mtog], [data-drill], [data-store], .tile[data-an], [data-anhome]', main).map(function (el) {
       var cl = el.classList, k = '';
       if (cl.contains('dov')) k = 'dov:' + el.getAttribute('data-dovsk');
       else if (cl.contains('c3s')) { var b = 'c3s:' + (el.getAttribute('data-c3') || 'd') + (el.hasAttribute('data-c3p') ? ':u' : ''); cnt[b] = (cnt[b] || 0) + 1; k = b + ':' + (cnt[b] - 1); }   // s1203a: 単価の上の箱（点と線の立体）は別の鍵（見る数を替えても下の箱の鍵は同じ＝読んでいた図の高さが残る）
       else if (cl.contains('tmx')) k = 'tmx:' + (el.getAttribute('data-for') || '');
       else if (cl.contains('tma')) { cnt.tma = (cnt.tma || 0) + 1; k = 'tma:' + (cnt.tma - 1); }
       else if (cl.contains('anf')) k = 'anf';
+      else if (cl.contains('wxme')) k = 'wxme';   // s1224a: 天気と売れ方の自店の図。店の木が届いて、上の「明日は雨のとき」が伸びても、読んでいた図を同じ高さに
       else if (el.id && (el.tagName === 'H2' || el.tagName === 'H3' || el.id === 'lvtop')) k = '#' + el.id;
       else for (var i = 0; i < AK.length; i++) if (el.matches(AK[i][0])) { var b2 = AK[i][1] + ':' + el.getAttribute(AK[i][2]) + (AK[i][1] === 'store' ? ':' + (el.getAttribute('data-sdep') || '') : ''); cnt[b2] = (cnt[b2] || 0) + 1; k = b2 + '|' + (cnt[b2] - 1); break; }
       return { el: el, k: k };
@@ -790,7 +802,7 @@ var STORE_ORDER = [
   }
   function ancFind(k) { var L = ancList(); for (var i = 0; i < L.length; i++) if (L[i].k === k) return L[i].el; return null; }
   /** 1つの物の鍵（ancList と同じ形）。行・札・釦（AK）だけ。画面の全部を測らない */
-  var GENSEL = '.dov[data-dovsk], .c3s, .tmx, .tma, .box.anf, h2.sec[id], h3.mh[id], #lvtop';
+  var GENSEL = '.dov[data-dovsk], .c3s, .tmx, .tma, .box.anf, .box.wxme, h2.sec[id], h3.mh[id], #lvtop';
   function keyOf(el) {
     if (!el || !main.contains(el) || el.matches(GENSEL)) return '';
     for (var i = 0; i < AK.length; i++) if (el.matches(AK[i][0])) {
@@ -804,7 +816,7 @@ var STORE_ORDER = [
   function ancLite() {
     var fe = lclk(); if (!fe) return null;
     var el = fe, k = keyOf(el);
-    if (!k) { el = fe.closest('[data-id],[data-mtog],[data-drill],[data-store],.tile[data-an]'); k = el ? keyOf(el) : ''; }
+    if (!k) { el = fe.closest('[data-id],[data-mtog],[data-drill],[data-store],.tile[data-an],[data-anhome]'); k = el ? keyOf(el) : ''; }
     if (!k) return null;
     var r = el.getBoundingClientRect(); if (!r.height) return null;
     return { y: window.scrollY, ch: [{ k: k, off: r.top }], click: true };
@@ -904,7 +916,7 @@ var STORE_ORDER = [
 
   function viewHome() {
     if (!ME) return '';
-    var hq = ME.role === 'hq' || ME.role === 'admin';
+    var hq = seeAll();
     if (CUR && (SUM || TREE)) return viewNode(N()[S.path[S.path.length - 1]] || N().S);
     if (CUR && DATA[CUR] && DATA[CUR].none) return '<h1 class="vt" id="lvtop">' + esc((ME.names && ME.names[CUR]) || ME.label || ('店 ' + CUR)) + '</h1><div class="box"><p style="margin:0">' + esc(DATA[CUR].none) + '</p></div>';   // 作れない店（閉店・POS なし・明細なし など）
     if (CUR) { ensureTree(); return '<h1 class="vt" id="lvtop">' + esc(storeName(CUR)) + '</h1><div class="hint wait"><span class="spin" aria-hidden="true"></span>この店の数を読み込んでいます…</div>'; }
@@ -1105,6 +1117,8 @@ var STORE_ORDER = [
   }
   function viewMap() {
     var M = ME.map, m = S.m;
+    var own = myStore(), ownB = own ? '<button type="button" class="hbtn" data-store="' + esc(own) + '" style="margin-left:auto">自店（' + esc(storeName(own)) + '）のいまへ →</button>' : '';
+    if (!M && own) return '<h1 class="vt vtn" id="lvtop">全店のいま' + ownB + '</h1>' + mapWait();   // 店のアカウント: 地図は裏で受け取る（statusStart の返事には入れない＝自分の店が開く速さは前と同じ）
     if (!M) return '<h1 class="vt" id="lvtop">全店のいま<small>' + esc(roleLabel()) + '</small></h1><div class="box"><p style="margin:0">' + esc(String(ME.note || '全店の数は、いま準備中です。').replace('全体の地図', '全店の数')) + '</p></div>' + (ME.role === 'admin' ? '<div class="nx"><button type="button" data-view="admin">更新の状態を見る ▸</button></div>' : '');
     var R = mapRange(), d = R.d, dn = R.dn, lvn = { lv: d ? 1 : 0 }, an = S.an;   // s1127b: いま見ている所（範囲と開いた立体）は mapRange の1か所から
     var arn = R.ar, SC = mapScope(M, arn), scopeNm = R.nm;   // 見る範囲＝エリア × 部門（s1118a）
@@ -1113,7 +1127,7 @@ var STORE_ORDER = [
     var all = []; M.areas.forEach(function (a) { a.stores.forEach(function (s) { all.push(s); }); });
     var stores = arn ? all.filter(function (s) { return s.ar === arn; }) : all;   // 札・AI のコメント・店の比較・店の札・一覧の表は、見る範囲のエリアの店
     var has = stores.filter(function (s) { return !!mapPick(s, d); });
-    var h = '<h1 class="vt" id="lvtop">全店のいま<small>全社 → エリア → 店｜' + (arn ? esc(arn) + ' ' + stores.length + '店／全社 ' + all.length : all.length) + '店' + (scopeNm ? '｜見る範囲: ' + esc(scopeNm) : '') + (M.note ? '｜' + esc(M.note) : '') + '</small></h1>';
+    var h = '<h1 class="vt' + (own ? ' vtn' : '') + '" id="lvtop">全店のいま<small>全社 → エリア → 店｜' + (arn ? esc(arn) + ' ' + stores.length + '店／全社 ' + all.length : all.length) + '店' + (scopeNm ? '｜見る範囲: ' + esc(scopeNm) : '') + (M.note ? '｜' + esc(M.note) : '') + '</small>' + ownB + '</h1>';
     h += '<div class="ctl mctl"><span class="ctlh">見る範囲</span>' + mapAreaBar(M, arn) + mapDeptBar(M, d) +
       (AN_M[an] ? '<div class="msel" role="group" aria-label="見る数"><span class="lb">見る数</span>' + ['a', 'q', 'c', 'u'].map(function (k) { return '<button type="button" data-m="' + k + '" aria-pressed="' + (m === k) + '">' + esc(mn(k)) + '</button>'; }).join('') +
         '<span class="hint" style="margin:0">札・AI のコメント・比べる図が、' + (scopeNm ? esc(scopeNm) + 'の' : '') + 'この数に替わります</span></div>' : '<div class="msel"><span class="lb">見る数</span><span class="hint" style="margin:0">「' + esc(AN[an]) + '」は、決まった数で見ます</span></div>') + '</div>';
@@ -1159,7 +1173,7 @@ var STORE_ORDER = [
       return '<tr><td>' + esc(s.nm) + '</td><td>' + esc(s.ar || '') + '</td><td>' + esc(s.ty || '') + '</td>' + ['a', 'q', 'c', 'u'].map(function (k) { var dd = mapYo(s, k, d); return '<td class="n ' + cls(dd) + '">' + sg(dd) + '%</td>'; }).join('') +
         '<td class="n">' + num(x ? nz(x.ls) : NaN, 1) + '</td><td class="n">' + num(x ? nz(x.adL) : NaN, 2) + '</td><td class="n">' + sg(x ? nz(x.rain) : NaN) + '%</td></tr>';
     }).join('');
-    h += '<details class="det" id="d-list"><summary>店の一覧の表（本部だけ・店の名前つき' + (scopeNm ? '・' + esc(scopeNm) : '') + '）</summary><div>' + table(['店', 'エリア', 'まわりの様子', mn('a'), mn('q'), mn('c'), mn('u'), 'ロス率（%）', '広告の効き（倍）', '強い雨の日の' + mn('c')], trs, stores.length > 10) + '</div></details>';
+    h += '<details class="det" id="d-list"><summary>店の一覧の表（店の名前つき' + (scopeNm ? '・' + esc(scopeNm) : '') + '）</summary><div>' + table(['店', 'エリア', 'まわりの様子', mn('a'), mn('q'), mn('c'), mn('u'), 'ロス率（%）', '広告の効き（倍）', '強い雨の日の' + mn('c')], trs, stores.length > 10) + '</div></details>';
     return h;
   }
   /** 分析ごとの、店のデータで数のある深さ（店の木の段 lv）と理由（PO 11/18「部門の下にまだドリルダウンできない」）。
@@ -1616,12 +1630,12 @@ var STORE_ORDER = [
       (top ? 'いちばん多いのは ' + c3RowNm({ H: H }, top.k) + 'の ' + hrs[top.j] + '時（' + num(top.v, dg || top.v < 10 ? 1 : 0) + u + '）。' : '') + (st ? '1日の計は ' + num(st.tot, st.tot >= 100 ? 0 : 1) + u + '。' : '') +
       (xs ? 'うち' + xNm(ctx.k, lv) + 'は、ふだんの1日の ' + num(xs.p * 100, 1) + '%。' : '') + (nd.cmp ? '比べると、' + nd.cmp + '。' : '');
     return { hd: hd, r: res, y: y, s: who + 'の峰（' + [wd ? wdN + ' ' + wd : '', we ? weN + ' ' + we : ''].filter(Boolean).join('・') + '）の前に主力を並べ、折り返し' + (st && isFinite(st.hf) ? '（' + st.hf + '時）' : '') + 'のあとは作る量・品出しを絞るかを、売場を見て確かめてから決める（ほかの店や全店の形に合わせるのではない）。' + kidT, nx: nx };
-  }  function storeName(code) { return (ME.names && ME.names[code]) || (DATA[code] && (DATA[code].sum || DATA[code].tree) ? (DATA[code].sum || DATA[code].tree).meta.st.nm : '店 ' + code); }
+  }  function storeName(code) { return (ME.names && ME.names[code]) || (DATA[code] && (DATA[code].sum || DATA[code].tree) ? (DATA[code].sum || DATA[code].tree).meta.st.nm : (mapStoreOf(code) || {}).nm || (code === myStore() && ME.label) || '店 ' + code); }
   function viewNode(n) {
-    var st = meta().st, h = '', hq = ME.role === 'hq' || ME.role === 'admin';
+    var st = meta().st, h = '', hq = seeAll();
     h += '<h1 class="vt vtn" id="lvtop">' + esc(n.lv === 0 ? n.n + 'のいま' : n.n) + '<small>' + esc(LVNM[n.lv]) + '｜' + esc(st.ar || '') + '・' + esc(st.ty || '') + (n.lv ? '｜' + esc(st.nm) : '') + '</small>' +
       (hq && n.lv === 0 ? '<button type="button" class="hbtn" data-view="home-map" style="margin-left:auto">← 全店のいまへ</button>' : '') + '</h1>';
-    h += '<div class="ctl">' + deptBar() + metricBar(n) + '</div>' + duo(tiles(n), S.an === 'yo' ? aiBox(n) : anBox(n), blk('blk-dig', function () { return drill(n); })) + anFig(n) + details(n);
+    h += '<div class="ctl">' + deptBar() + metricBar(n) + '</div>' + (n.lv === 0 && n.wxs ? '<div class="rtin"><button type="button" data-lens="wx">明日は雨？ 作る量・切らさない物を見る ▸</button></div>' : '') + duo(tiles(n), S.an === 'yo' ? aiBox(n) : anBox(n), blk('blk-dig', function () { return drill(n); })) + anFig(n) + details(n);
     return h;
   }
   /** 見る数（PO 11/16「売上／客数／販売数／客単価のいずれが指標か・案内が弱い」）: 見る範囲のすぐ下に置く。札・AI のコメント・掘り下げ・図の数が替わる（右上の帯の「見る数」と同じ） */
@@ -1664,7 +1678,7 @@ var STORE_ORDER = [
     if (nc()) return '';
     var p = peerInfo();
     return '<details class="peerq"><summary>？ 同じ型とは</summary><div><p>同じ型＝同じエリア（' + esc(p.ar) + '）で、まわりの様子（立地）が同じ店です。この店の型は「' + esc(p.ty) + '」、同じ型のほかの店は ' + p.n + '店です。</p>' +
-      '<p>同じ型の店の中央＝その店たち（この店を除く）の、同じ段（部門・中分類…）・同じ数の真ん中の値です。ほかの店の名前と数は出しません。</p>' +
+      '<p>同じ型の店の中央＝その店たち（この店を除く）の、同じ段（部門・中分類…）・同じ数の真ん中の値です。' + (seeAll() ? '' : 'ほかの店の名前と数は出しません。') + '</p>' +
       '<p>同じ型のほかの店が' + p.min + '店に満たないとき（その行に数のある店が足りないときも）は、' + esc(p.ar) + 'の店（' + p.an + '店・この店を含む）の中央と比べます。' + (p.ok ? '' : '<b>この店は、エリアの中央と比べています。</b>') + '</p>' +
       '<p class="sm">型の種類: 団地・住宅地の中／農村・山あい／郊外の道路沿い／駅前・商店街／観光地・別荘地</p></div></details>';
   }
@@ -1736,7 +1750,7 @@ var STORE_ORDER = [
     return w32Bar(c.v, R, isFinite(ref) ? ref : null, c.t < 0 ? 0 : c.t, null, null);
   }
   /** 数の元のひとこと（店の方には、本部だけの画面・レポートの名前を出さない＝利用ガイドの店の節と同じ決まり） */
-  function WX_SAME() { return ME && (ME.role === 'hq' || ME.role === 'admin') ? '行の数と確かさは、分析レポート「売れ方・ロス・天気の分析」の 3-2 と、天気と売れ方の店ごとの違いと同じです' : '行の数と確かさは、本部が雨の日の分析で見ている物と同じ数・同じ決まりです'; }
+  function WX_SAME() { return isHq() ? '行の数と確かさは、分析レポート「売れ方・ロス・天気の分析」の 3-2 と、天気と売れ方の店ごとの違いと同じです' : '行の数と確かさは、本部が雨の日の分析で見ている物と同じ数・同じ決まりです'; }
   /** 凡例（棒の塗り・枠・点線＝確かさ・1行で）。3-2 と同じ境目 */
   var WX_LG = '<span><i class="lgt"></i>はっきり（確かさ 95%以上）</span><span><i class="lgt t1"></i>傾向（70〜95%）</span><span><i class="lgt t2"></i>まだ分からない（たまたまの範囲・70%未満・数は小さく）</span>';
   function dwOf(n) { return S.m === 'a' ? n.dw : (n.dwm && n.dwm[S.m]); }
@@ -1872,7 +1886,7 @@ var STORE_ORDER = [
       }
     } else if (S.an === 'tm') body = '<div class="fig2"><div class="f2b">' + LAZY.dow(n) + '</div><div class="f2a">' + LAZY.hour(n) + '</div></div>';   // 幅のある箱（1920 など）では、立体の棒を左・曜日の指数を右に並べる（s1118a・箱の幅いっぱいなのに図が真ん中に 980px だった）
     else body = LAZY[{ ad: 'ad', md: 'md', ls: 'loss' }[S.an]](n);
-    var hq = ME && (ME.role === 'hq' || ME.role === 'admin'), rep = { wx: 'WEATHER/w-s4', ls: 'WEATHER/l-s0', tm: 'WEATHER/u-s1n' }[S.an];   // 広告・52週MD は LAZY.ad・md の中に、結果票の章へ飛ぶ口（admdLinks）
+    var hq = isHq(), rep = { wx: 'WEATHER/w-s4', ls: 'WEATHER/l-s0', tm: 'WEATHER/u-s1n' }[S.an];   // 広告・52週MD は LAZY.ad・md の中に、結果票の章へ飛ぶ口（admdLinks）
     return '<h2 class="sec" id="anfig">' + esc(n.n) + 'の' + esc(AN[S.an]) + ' — この段の図</h2><div class="box anf">' + dnx(n) + body +
       (hq && rep ? '<p class="hint">' + extA('reports/#/' + rep, '全店の図とグラフは、分析レポートで見られます（本部だけ・新しいタブ）') + '</p>' : '') + '</div>';
   }
@@ -2085,7 +2099,7 @@ var STORE_ORDER = [
     if (n.ls && n.lp && !nc()) rr += '<tr><td>ロス率</td><td class="n">' + num(n.ls[2], 1) + '%</td><td class="n">' + num(n.lp[0], 1) + '%</td><td class="n">' + num(n.lp[1], 1) + '%</td><td class="n">' + (n.lr ? n.lr[0] + ' / ' + n.lr[1] + '（少ない順）' : '―') + '</td></tr>';
     if (n.wxs && n.wxs.c && !nc()) ['ふつうの雨', '強い雨'].forEach(function (t, i) { var w = n.wxs.c[i]; if (w) rr += '<tr><td>' + t + 'の日の来客（ふだんとの差）</td><td class="n ' + cls(w[0]) + '">' + sg(w[0]) + '%</td><td class="n">' + sg(w[1]) + '%</td><td class="n">' + sg(w[2]) + '%</td><td class="n">―</td></tr>'; });
     if (nc()) h += '<p class="hint nc" id="d-cmp-nc">' + esc(NC_NOTE) + '</p>';
-    else if (rr) h += '<details class="det" id="d-cmp"><summary>ほかの店と比べる（中央と何番目か）</summary><div><div class="hint">ほかの店の名前と数は出しません（窓口がこの店の分だけを返します）。同じ型の店の中央は、同じ型のほかの店が3店以上のときだけ（「―」＝足りない）。' + esc(peerWhy()) + '</div>' + peerQ() + table(['見る数', 'この店', peerNm(), areaNm(), 'エリアで何番目'], rr, false) + '</div></details>';
+    else if (rr) h += '<details class="det" id="d-cmp"><summary>ほかの店と比べる（中央と何番目か）</summary><div><div class="hint">' + (seeAll() ? '店ごとの数は「全店のいま」で見られます。' : 'ほかの店の名前と数は出しません（窓口がこの店の分だけを返します）。') + '同じ型の店の中央は、同じ型のほかの店が3店以上のときだけ（「―」＝足りない）。' + esc(peerWhy()) + '</div>' + peerQ() + table(['見る数', 'この店', peerNm(), areaNm(), 'エリアで何番目'], rr, false) + '</div></details>';
     // 曜日・時間帯・雨・ロス・広告・52週MD は、上の分析の札で選んで、図と掘り下げで見る（2026-11-15。前は、ここに閉じた表で置いていた）
     h += '<details class="det" id="d-read"><summary>数の読み方</summary><div><ul><li>売上・販売数・来客数は1日あたり。前年より＝直近4週を前年の同じ4週と比べた増減。</li><li>部門より下の来客数は「その分類を1つでも買ったレシートの数」（足し算にならない）。単価: 店＝客単価・部門より下＝1人あたり売上。</li><li>AI のコメントは、この段の数を決まった読み方で文にした物です。新しい数は作りません。原因は1つに決めず、考えられる物を並べます。</li></ul></div></details>';
     return h;
@@ -3139,7 +3153,7 @@ var STORE_ORDER = [
     } else if (st && !TREE) tl.push({ nm: '自店の去年の' + mo + '月', v: '<span class="spin" aria-hidden="true"></span>', sub: '自店の数を読み込んでいます…' });
     if (tl.length < 4) tl.push({ nm: '判断カード', u: '枚', v: mcs.length + '<small>枚</small>', sub: 'この月に「いつ」がかかるカード' });
     var mTl = '<div class="tiles t4 mtiles">' + tl.map(tile).join('') + '</div>', mAi = '', mDig = '';
-    if (!st) mTl += '<div class="hint">' + (ME && (ME.role === 'hq' || ME.role === 'admin') ? '全店のいまで店を開くと、その店の「去年のこの月」の数と掘り下げが、ここに出ます（いまは辞書の部分だけ）。' : 'このアカウントには店が結ばれていないので、辞書の部分だけを出しています。') + '</div>';
+    if (!st) mTl += '<div class="hint">' + (seeAll() ? '全店のいまで店を開くと、その店の「去年のこの月」の数と掘り下げが、ここに出ます（いまは辞書の部分だけ）。' : 'このアカウントには店が結ばれていないので、辞書の部分だけを出しています。') + '</div>';
     // 2. AI のコメント → 次の一手（この月に「いつ」がかかる判断カード）
     var t = T ? monText(st, T, mo, M, evs, deps) : null;
     if (t) mAi += aiHtml('AI のコメント（' + mo + '月の型・' + st.n + '）', t[0], t[1], t[2]);
@@ -3398,8 +3412,8 @@ var STORE_ORDER = [
       '<div class="drill yr" style="--now:' + ((now - 1) * 100 / 12).toFixed(3) + '%">' + yearLg(now) + yearTicks() + shape + (rows || '<div class="hint">この部門に型のある催事は、まだありません。</div>') + '</div>' +
       (mi ? '<div class="hint">月の形＝' + esc(pos) + 'の月ごとの1日あたり売上 ÷ 12か月の平均（' + esc(T.N.S.n) + '・1年分だけの目安・線から上＝ふだんの月より多い）。</div>' : '');
   }
-  /** 本部だけ: この部門の店ごとの違い（地図の 店 × 部門 の数・往復 0）。店の行を押すと、その店のその部門が開く */
-  //   店を開いていないとき（本部）は、全社のその部門の分析の札・AI のコメントも、地図の数で（top）。地図は窓口が本部・管理者にだけ返す（店のアカウントには ME.map が無い）
+  /** 全店を見られる人: この部門の店ごとの違い（地図の 店 × 部門 の数・往復 0）。店の行を押すと、その店のその部門が開く */
+  //   店を開いていないとき（本部）は、全社のその部門の分析の札・AI のコメントも、地図の数で（top）。地図は窓口が、全店を見られる人にだけ返す（店のアカウントには、裏で頼んで届く＝mapLoad）
   function deptStores(pos) {
     var M = ME.map, dl = (M.dl || []).filter(function (x) { return x.n === pos; })[0]; if (!dl) return { top: '', body: '' };
     var d = dl.id, lvn = { lv: 1 }, mn = function (k) { return mname(k, lvn); }, stores = [];
@@ -3409,10 +3423,11 @@ var STORE_ORDER = [
     var cmp = mapCompare(M, d, pos, S.m, mn, stores, rows, 'dstx'), t = mapText(M, d, pos, S.m, mn, stores, rows), b0 = cmp.body;
     var top = '<h2 class="sec" id="ancards">全社の' + esc(pos) + 'の分析の結果<small>札を押すと、AI のコメントと店ごとの違いが、その分析に替わります（地図の数）</small></h2><div class="tiles an6">' + mapTiles(M, d, S.m, mn, stores, has).map(tile).join('') + '</div>' +
       (t ? aiHtml('AI のコメント（' + AN[S.an] + '・全社の' + pos + '）', t.r, t.y, t.s) : '');
-    return { top: top, body: '<h2 class="sec" id="dstores">店ごとの違い — ' + esc(pos) + 'の' + esc(AN[S.an]) + '（本部だけ）<small>上の分析の札で、見る分析が替わります</small></h2>' + cmp.top + blk('blk-mcmp', function () { if (b0 !== null) { var x = b0; b0 = null; return x; } return mapCompare(M, d, pos, S.m, mn, stores, rows, 'dstx').body; }) };   // 店の行をその場で開く・閉じるときは、この塊だけ（s1118a）
+    return { top: top, body: '<h2 class="sec" id="dstores">店ごとの違い — ' + esc(pos) + 'の' + esc(AN[S.an]) + '<small>上の分析の札で、見る分析が替わります</small></h2>' + cmp.top + blk('blk-mcmp', function () { if (b0 !== null) { var x = b0; b0 = null; return x; } return mapCompare(M, d, pos, S.m, mn, stores, rows, 'dstx').body; }) };   // 店の行をその場で開く・閉じるときは、この塊だけ（s1118a）
   }
   function lensDept() {
-    var st = curStoreTop(), all = st ? N() : null, hq = ME && (ME.role === 'hq' || ME.role === 'admin');
+    var st = curStoreTop(), all = st ? N() : null, hq = seeAll();
+    if (hq && !ME.map && !MAP_ERR) mapLoad();   // 店のアカウント: 全店の地図がまだなら受け取る（届いたら「店ごとの違い」が下に出る）
     var opts = st ? kids(st).reduce(function (o, x) { o.push({ id: x.id, n: x.n.n }); if (x.n.alt && all[x.n.alt]) o.push({ id: x.n.alt, n: all[x.n.alt].n }); return o; }, []) : DEPT_ORDER.map(function (nm) { return { id: '', n: nm }; });
     if (!opts.length) opts = DEPT_ORDER.map(function (nm) { return { id: '', n: nm }; });
     var cur = opts.filter(function (o) { return o.n === S.dept; })[0] || opts[0], pos = cur.n, d6 = POS2DICT[deptBase(pos)] || '', n = st && cur.id ? all[cur.id] : null;
@@ -3423,7 +3438,7 @@ var STORE_ORDER = [
     var dh = hq && ME.map ? deptStores(pos) : null, aiH = n ? (S.an === 'yo' ? aiBox(n) : anBox(n)) : '';
     var dTl = '', dAi = '', dDig = '';
     if (n) { dTl += tiles(n); dAi += aiH; }
-    else dTl += (dh ? dh.top : '') + '<div class="hint">' + (hq ? '全店のいまで店を開くと、その店の' + esc(pos) + 'の札・AI のコメント・中分類 → クラスの掘り下げが、ここに出ます。いまは全社の' + esc(pos) + '（地図の数）・辞書の型・店ごとの違い（本部だけ）を出しています。' : 'このアカウントには店が結ばれていないので、辞書の部分だけを出しています。') + '</div>';
+    else dTl += (dh ? dh.top : '') + '<div class="hint">' + (hq ? '全店のいまで店を開くと、その店の' + esc(pos) + 'の札・AI のコメント・中分類 → クラスの掘り下げが、ここに出ます。いまは全社の' + esc(pos) + '（地図の数）・辞書の型・店ごとの違いを出しています。' : 'このアカウントには店が結ばれていないので、辞書の部分だけを出しています。') + '</div>';
     // 2. 次の一手（その部門の判断カード）。カードが無い部門は作文で埋めない。AI のコメントに次の一手がある分析（前年比）では、カードは「あわせて見る」
     var cs = d6 ? DICT.cards.filter(function (c) { return c.dept === d6; }) : [];
     dAi += '<div class="nx"><b>' + (aiH.indexOf('class="nx"') >= 0 ? 'あわせて見る' : '次の一手') + '</b>（' + esc(d6 || pos) + 'の判断カード・' + cs.length + '枚）' + (cs.length ? '<div class="nxl">' + cs.map(kc1).join('') + '</div>' : '<p style="margin:4px 0 0"><span class="tag gap">本部が書く欄</span> この部門のカードは、まだありません（作文では埋めません）。全部門のカードは下の「くわしく」に。</p>') + '</div>';
@@ -3432,14 +3447,106 @@ var STORE_ORDER = [
     // 4. その部門の1年（月の形と催事）＝ 掘る（辞書）: 催事 → 区分 → 型・カード
     dDig += blk('blk-dyear', function () { return deptYear(pos, d6, n); });
     h += duo(dTl, dAi, dDig);
-    // 5. 本部だけ: 店ごとの違い（地図の 店 × 部門 の数）
+    // 5. 全店を見られる人: 店ごとの違い（地図の 店 × 部門 の数）
     if (dh) h += dh.body;
     var allc = DICT.cards.filter(function (c) { return !c.dept; });
     h += lazyBox('d-dcards', 'くわしく（全部門の判断カード・' + allc.length + '）', function () { return '<div class="cards">' + allc.map(cardBtn).join('') + '</div>'; });
     return h;
   }
   function cardBtn(c) { return '<button type="button" class="kc" data-card="' + esc(c.id) + '"><span class="kk">判断カード</span><span class="kt">' + esc(c.title) + '</span><span class="ks">いつ: ' + esc(c.when || '') + '<br>すること: ' + esc(c.do || '') + '</span></button>'; }
-  /** 天気と売れ方のいちばん上（2026-11-15 PO「図解で直に見る場所・掘り下げが無い」）: 自店の雨の日 → 全店・エリアの効き → 店ごと（本部だけ）。押すと店のステータスで部門 → クラスへ */
+  // ── 明日は雨のとき（s1224a・2026-12-24 PO「運営の辞書として使いやすい形」）: 自店の雨の日の数から、作る量と、切らさない物・控える物を先に出す
+  //   入力＝店の木の vx（効き・確かさ・1人あたり・確かさ）と wxs（比べる相手）・辞書の天気の知見。出力＝画面だけ。書き込みは無い。新しい数は作らない
+  //   決め方（上から順）: 1人あたりの売上がはっきり増える＝切らさない／はっきり減る、または売上がはっきり減って客の減りの1.5倍より大きい＝控える／売上がはっきり減る＝少し控える／どれでもない＝ふだんどおり
+  //   「切らさない」「控える」は、エリアの店の中央も同じ向きのときだけ（1店の1つの分類だけの、たまたまの差で強く言わない）。比べない店は、自店の数だけで決める
+  var RAIN_ST = {
+    keep: { nm: '切らさない', why: '来たお客様は、ふだんより多く買います。お客様の減りほどは減らしません。' },
+    cut: { nm: '控える', why: 'お客様の減りより、大きく減ります。しっかり控えます。' },
+    fit: { nm: '少し控える', why: '売上は、お客様の減りと同じくらい減ります。その分だけ控えます。' },
+    same: { nm: 'ふだんどおり', why: '雨の日の差が、まだはっきりしません。量は変えません。' }
+  };
+  function rainState(n, wl) {
+    var a = wxCf(n, 'a', wl), u = wxCf(n, 'u', wl), c = wxCf(curStoreTop(), 'c', wl); if (!a || !isFinite(a.v) || a.t < 0) return '';
+    var ar = u && u.w && isFinite(u.w[2]) && u.w[2] !== null ? u.w[2] : NaN, ok = u && isFinite(u.v) && (!isFinite(ar) || (u.v > 0 ? ar > 0 : ar < 0));
+    if (ok && u.t === 0) return u.v > 0 ? 'keep' : 'cut';
+    if (a.t !== 0 || a.v >= 0) return 'same';
+    return ok && c && c.t === 0 && c.v < 0 && a.v < c.v * 1.5 && u.v < 0 ? 'cut' : 'fit';
+  }
+  /** 並べる分類: 中分類（数のある物・店の売上の 0.3% 以上）。中分類に数の無い部門は、部門のまま。テナントは出さない */
+  function rainRows(st, wl) {
+    var out = [], all = N();
+    kids(st).forEach(function (d) {
+      var ks = kids(d.n).filter(function (k) { return k.n.vx && k.n.sd >= st.sd * 0.003; });
+      (ks.length ? ks : d.n.vx ? [d] : []).forEach(function (k) {
+        if (/テナント/.test(k.n.n) || /テナント/.test(d.n.n)) return;                                  // テナントの売場は、店が作る量・発注を決めない
+        var s = rainState(k.n, wl); if (!s) return;
+        out.push({ id: k.id, n: k.n, dep: d.n.n, s: s, v: wxCf(k.n, 'a', wl), make: d.n.n === '惣菜' && (!meta().make || meta().make.indexOf('D40') >= 0) });
+      });
+    });
+    return out;
+  }
+  function rainOf(v) { return Math.round(100 + v); }                 // ふだんの何％
+  function rainPos(v) { return Math.max(0, Math.min(100, (Math.max(-30, Math.min(10, v)) + 30) / 40 * 100)); }   // 目盛り: ふだんの 70%〜110%（外は端に ‹ ›）
+  function rainBar(c, cv) {
+    var p = rainPos(c.v), z = rainPos(0);
+    return '<span class="bar dot rtb" aria-hidden="true"><span class="zl" style="left:' + z + '%"></span>' + (isFinite(cv) ? '<span class="pl" style="left:' + rainPos(cv) + '%"></span>' : '') + dotMark(p, z, c.v >= 0 ? 'u' : 'd', c.t) + (c.v < -30 || c.v > 10 ? cutMark(c.v, 1) : '') + '</span>';
+  }
+  function rainRow(r, cv) {
+    return '<button type="button" class="rtr" data-rain="' + esc(r.id) + '" title="押すと、くわしい数がすぐ横に出ます"><span class="rs ' + r.s + '">' + RAIN_ST[r.s].nm + '</span><span class="rn">' + esc(r.n.n) + '</span>' +
+      '<span class="rv"><b>' + rainOf(r.v.v) + '</b>%</span>' + rainBar(r.v, cv) + '</button>';
+  }
+  function rainChips(rs, s) {
+    var a = rs.filter(function (r) { return r.s === s; }); if (!a.length) return '';
+    return '<div class="rtc"><span class="rs ' + s + '">' + RAIN_ST[s].nm + '</span><span class="rcs">' + a.map(function (r) { return '<button type="button" data-rain="' + esc(r.id) + '">' + esc(r.n.n) + (s === 'same' ? '' : ' <b>' + rainOf(r.v.v) + '%</b>') + '</button>'; }).join('') + '</span></div>';
+  }
+  function rainScale(cv) {
+    return '<div class="rtax" aria-hidden="true"><span></span><span></span><span class="rh">売れる見込み</span><span class="ax"><i style="left:' + rainPos(0) + '%">ふだん</i>' + (isFinite(cv) && cv < -3 ? '<i class="c" style="left:' + rainPos(cv) + '%">客の減り</i>' : '') + '</span></div>';
+  }
+  function rainW(what) { var x = null; (((DICT || {}).weather || {}).groups || []).forEach(function (g) { (g.rows || []).forEach(function (r) { if (!x && r.what === what) x = r; }); }); return x; }
+  function rainBlock() {
+    var st = curStoreTop(), wl = S.wl === 1 ? 1 : 0, nm = meta().st.nm, W = ['雨 10〜30mm', '強い雨 30mm〜'];
+    var h = '<div class="rth"><span class="lb">明日の雨の量</span><div class="wlsw" role="group" aria-label="明日の雨の量">' + W.map(function (t, i) { return '<button type="button" data-wl="' + i + '" aria-pressed="' + (wl === i) + '">' + t + '</button>'; }).join('') + '</div>' +
+      '<button type="button" class="rq" data-rainq="weak">10mm より少ないとき</button><button type="button" class="rq" data-rainq="season">季節の違い</button><button type="button" class="rq" data-rainq="how">数の見方</button></div>';
+    if (!st.vx) return h + '<div class="hint wait"><span class="spin" aria-hidden="true"></span>' + esc(nm) + 'の雨の日の数を受け取っています…</div>';
+    var c = wxCf(st, 'c', wl), a = wxCf(st, 'a', wl);
+    if (!c || !isFinite(c.v) || !a || !isFinite(a.v)) return h + '<div class="box"><p style="margin:0">' + esc(nm) + 'は、この強さの雨の日がまだ少なく、目安を出せません。「雨 10〜30mm」で見てください。</p></div>';
+    var rs = rainRows(st, wl).sort(function (p, q) { return q.n.sd - p.n.sd; }), mk = rs.filter(function (r) { return r.make; }), ot = rs.filter(function (r) { return !r.make; });
+    var kp = ot.filter(function (r) { return r.s === 'keep'; }), ct = ot.filter(function (r) { return r.s === 'cut'; });
+    var nms = function (x) { return x.slice(0, 4).map(function (r) { return r.n.n; }).join('・'); };
+    var mkKeep = mk.filter(function (r) { return r.s === 'keep'; }), lead = (c.t === 2 ? 'お客様の数は、はっきりした違いが出ていません。' : 'お客様は、ふだんの約' + rainOf(c.v) + '%' + (c.t === 1 ? '（傾向）' : '') + '。') + (mkKeep.length || kp.length ? nms(mkKeep.concat(kp)) + 'は切らさない。' : '') + (ct.length ? nms(ct) + 'は控える。' : '') + (mkKeep.length || kp.length || ct.length ? '' : 'はっきり「切らさない」「控える」と言える売場はありません。');
+    var ru = c.w && !nc() ? rulerOf(c.w[1], c.w[2]) : { v: NaN, k: '' }, cust = mval(st, 'c'), y = rainW('円にすると'), yv = y && y.v;
+    var dn = isFinite(cust) ? Math.abs(Math.round(cust * c.v / 100 / 10) * 10) : NaN, cfs = function (x) { return x.t ? '｜' + CFW[x.t] : ''; };
+    h += '<p class="rtl">' + esc(lead) + '</p><div class="rtk">' +
+      '<button type="button" class="rk" data-rainq="cust"><span class="kn">お客様</span><span class="kv">ふだんの <b>' + rainOf(c.v) + '</b>%</span><span class="ks">' + (isFinite(dn) ? dn ? '1日 約' + num(dn) + '人' + (c.v < 0 ? '少ない' : '多い') : '人数はほぼ同じ' : sg(c.v) + '%') + cfs(c) + (isFinite(ru.v) ? '｜' + (ru.k === 't' ? '同じ型の店' : esc(peerInfo().ar)) + 'は ' + rainOf(ru.v) + '%' : '') + '</span></button>' +
+      '<button type="button" class="rk" data-rainq="sales"><span class="kn">店の売上</span><span class="kv">ふだんの <b>' + rainOf(a.v) + '</b>%</span><span class="ks">1日 約' + num(Math.abs(st.sd * a.v / 100)) + '千円' + (a.v < 0 ? '少ない' : '多い') + cfs(a) + '</span></button>' +
+      (yv ? '<button type="button" class="rk" data-rainq="loss"><span class="kn">惣菜の売れ残り</span><span class="kv">1日 <b>+' + num(Math.round((wl ? yv.strong : yv.rain) / 100) * 100) + '</b>円</span><span class="ks">全店の平均｜値引きは' + (wl ? '14時ごろ' : '夕方17時') + 'から増える</span></button>' : '') + '</div>';
+    var ord = { cut: 0, fit: 1, keep: 2, same: 3 };
+    h += '<div class="rtg"><section class="box"><h3>作る量<small>惣菜・パン</small></h3>' + (mk.length ? rainScale(c.v) + mk.slice().sort(function (p, q) { return ord[p.s] - ord[q.s] || q.n.sd - p.n.sd; }).map(function (r) { return rainRow(r, c.v); }).join('') : '<p class="hint">' + (meta().make ? 'この店は、惣菜・パンを店の中で作りません。' : '数のある分類がありません。') + '</p>') + '</section>' +
+      '<section class="box"><h3>発注・品出し<small>ほかの売場</small></h3>' + (ct.length || kp.length ? rainScale(c.v) + ct.concat(kp).slice(0, 8).map(function (r) { return rainRow(r, c.v); }).join('') : '<p class="hint">はっきり「控える」「切らさない」と言える分類はありません。</p>') + rainChips(ct.concat(kp).slice(8), 'cut') + rainChips(ct.concat(kp).slice(8), 'keep') + rainChips(ot, 'fit') + rainChips(ot, 'same') + '</section></div>';
+    return h + '<p class="hint">ねらいは、品ぞろえを保ったまま、作りすぎと欠品を防ぐこと。数は推定です（この店の過去の雨の日から）。どこまで減らすかは、小さく試して決めます。</p>';
+  }
+  function rainKv(rows) { return '<table class="rtt">' + rows.filter(Boolean).map(function (r) { return '<tr><th>' + esc(r[0]) + '</th><td><b>' + esc(r[1]) + '</b>' + (r[2] ? ' <small>' + esc(r[2]) + '</small>' : '') + '</td></tr>'; }).join('') + '</table>'; }
+  function rainCf(c) { return CFW[c.t] + '・確かさ ' + c.k; }
+  function rainOpen(btn, id) {
+    var n = N()[id], st = curStoreTop(), wl = S.wl === 1 ? 1 : 0; if (!n || !st || !window.PopWin) return;
+    var s = rainState(n, wl), a = wxCf(n, 'a', wl), u = wxCf(n, 'u', wl), c = wxCf(st, 'c', wl), ru = a.w && !nc() ? rulerOf(a.w[1], a.w[2]) : { v: NaN };
+    PopWin.open(btn, { label: n.n + 'の雨の日', find: function () { return document.querySelector('#blk-rain [data-rain="' + id + '"]'); }, html: '<h4 class="rth4">' + esc(n.n) + '<span class="rs ' + s + '">' + RAIN_ST[s].nm + '</span></h4><p>' + RAIN_ST[s].why + '</p>' +
+      rainKv([['売れる見込み', 'ふだんの ' + rainOf(a.v) + '%', rainCf(a)], ['たとえば', 'ふだん50個なら ' + Math.round(50 * (100 + a.v) / 100) + '個'], u && isFinite(u.v) ? ['1人あたりの売上', sg(u.v) + '%', rainCf(u)] : null, ['店のお客様', sg(c.v) + '%', rainCf(c)], isFinite(ru.v) ? [ru.k === 't' ? '同じ型の店の中央' : peerInfo().ar + 'の中央', 'ふだんの ' + rainOf(ru.v) + '%'] : null]) +
+      (hasKids(n) ? '<div class="nx"><button type="button" data-raingo="' + esc(id) + '">中の分類まで見る ▸</button></div>' : '') });
+  }
+  function rainAsk(btn, k) {
+    if (!window.PopWin) return;
+    var st = curStoreTop(), wl = S.wl === 1 ? 1 : 0, W = (DICT || {}).weather || {}, p = function (t) { return '<p>' + esc(t) + '</p>'; }, h = '', r;
+    if (k === 'weak') { r = rainW('弱い雨（3〜10mm）'); h = '<h4 class="rth4">10mm より少ないとき</h4>' + p('お客様は少し減ります。店ごとの数は無いので、エリアの数で見ます。') + (r ? p('来客: ' + String(r.numbers).split('。')[0]) : ''); }
+    else if (k === 'season') { r = (W.open || []).filter(function (t) { return t.indexOf('雨の効きの季節の違い') === 0; })[0]; h = '<h4 class="rth4">季節の違い（傾向）</h4>' + p('冬は減り方が大きく、夏は小さい傾向です。') + (r ? p(r.replace(/^雨の効きの季節の違い（[^）]*）/, '来客（10mm 以上の雨の日・全店）')) : ''); }
+    else if (k === 'loss') { r = rainW('円にすると'); var t2 = rainW('値引きの時間'); h = '<h4 class="rth4">惣菜の売れ残り（値引き＋廃棄）</h4>' + (r ? p(r.hitokoto) + p(r.numbers) : '') + (t2 ? p(t2.hitokoto) : ''); }
+    else if (k === 'how') h = '<h4 class="rth4">数の見方</h4>' + rainKv([['売れる見込み', '雨の日の売上 ÷ ふだんの同じ曜日'], ['縦の線', 'ふだん＝100%'], ['紫の点線', 'お客様の減り'], ['点の塗り', 'はっきり（確かさ95%以上）'], ['点の枠だけ', '傾向（70〜95%）'], ['点線の枠', 'まだ分からない（70%未満）']]) + p('切らさない＝1人あたりの売上がはっきり増える。控える＝1人あたりもはっきり減る、またはお客様の減りの1.5倍より大きく減る。少し控える＝はっきり減る。ふだんどおり＝差がはっきりしない。') + p('「切らさない」「控える」は、エリアのほかの店も同じ向きの物だけ。1店だけの差では強く言いません。') + p('期間: ' + (((meta().per || {}).wx || []).join(' 〜 ') || '―') + '（この店の雨の日とふだんの日）');
+    else if (k === 'cust' || k === 'sales') {
+      var m = k === 'cust' ? 'c' : 'a', c = wxCf(st, m, wl), ru = c.w && !nc() ? rulerOf(c.w[1], c.w[2]) : { v: NaN }, u = wxCf(st, 'u', wl), v = mval(st, m);
+      h = '<h4 class="rth4">' + (k === 'cust' ? 'お客様' : '店の売上') + '</h4>' + rainKv([['雨の日の差', sg(c.v) + '%', rainCf(c)], isFinite(v) ? ['ふだんの1日', '約' + num(v) + (m === 'c' ? '人' : '千円'), '1年の平均'] : null, isFinite(ru.v) ? [ru.k === 't' ? '同じ型の店の中央' : peerInfo().ar + 'の中央', sg(ru.v) + '%'] : null, k === 'sales' && u && isFinite(u.v) ? ['客単価', sg(u.v) + '%', rainCf(u)] : null]) + '<div class="nx"><button type="button" data-anhome="wx">部門 → クラスまで見る ▸</button></div>';
+    }
+    PopWin.open(btn, { label: btn.textContent, html: h, find: function () { return document.querySelector('#blk-rain [data-rainq="' + k + '"]'); } });
+  }
+  /** 天気と売れ方のいちばん上（2026-11-15 PO「図解で直に見る場所・掘り下げが無い」）: 自店の雨の日 → 全店・エリアの効き → 店ごと（全店を見られる人）。押すと店のステータスで部門 → クラスへ */
   function ciRow(label, v, lo, hi, R, attrs, tag, sub) {
     var pos = function (x) { return 50 + Math.max(-R, Math.min(R, x)) / R * 50; }, p = pos(v);   // s1124a: 率は点（0% の線を通した同じ目盛り）・細い黒い線＝確からしい幅
     var ci = isFinite(lo) && isFinite(hi) ? '<span class="ci" style="left:' + pos(lo) + '%;width:' + Math.max(0.5, pos(hi) - pos(lo)) + '%"></span>' : '';
@@ -3447,8 +3554,9 @@ var STORE_ORDER = [
     return '<' + el + ' class="drow' + (attrs ? '' : ' leaf') + '"' + (attrs || '') + '><span class="n"><span class="ar">' + (attrs ? '▶' : '・') + '</span><span>' + esc(label) + '</span>' + (tag || '') + '</span><span class="pct ' + cls(v) + '">' + sg(v) + '%</span><span class="bar dot" aria-hidden="true"><span class="zl"></span>' + ci + dotMark(p, 50, v >= 0 ? 'u' : 'd', 0, !!ci) + cutMark(v, R) + '</span><span class="val">' + esc(aside(sub)) + '</span></' + (attrs ? 'button' : 'div') + '>';
   }
   function wxTop() {
-    var W = DICT.weather || {}, hq = ME && (ME.role === 'hq' || ME.role === 'admin'), st = curStoreTop(), h = '', meH = '', allH = '';
+    var W = DICT.weather || {}, hq = isHq(), st = curStoreTop(), h = '', meH = '', allH = '';
     var evRows = []; (W.groups || []).forEach(function (g) { (g.rows || []).forEach(function (r) { if (r.ev && r.ev.areas && r.ev.areas.length) evRows.push(r); }); });
+    if (st && st.wxs) h += '<h2 class="sec" id="rain">明日は雨のとき — ' + esc(meta().st.nm) + '</h2>' + blk('blk-rain', rainBlock);   // s1224a: 自店のいちばん上
     // ① 自店（店の人・本部が店を開いているとき）: 来客数で、雨と強い雨。物差しは同じ型の店の中央
     if (st && st.wxs && st.wxs.c) {
       var C = st.wxs.c, vals = [0, 1].map(function (i) { return C[i] && isFinite(C[i][0]) ? C[i][0] : NaN; }), mkK = {}, mk = nc() ? null : [0, 1].map(function (i) { var r = C[i] ? rulerOf(C[i][1], C[i][2]) : { v: NaN, k: '' }; if (r.k) mkK[r.k] = 1; return r.v; });
@@ -3456,7 +3564,7 @@ var STORE_ORDER = [
       meH += '<div class="box wxme"><h3>' + esc(meta().st.nm) + 'の雨の日（来客数・ふだんの同じ曜日との差）</h3>' + pts(vals, ['雨（10mm〜）', '強い雨（30mm〜）'], { base: 0, fmt: function (x) { return sg(x) + '%'; }, mark: mk, markName: mkNm, barName: 'この店', unit: '%', title: '自店の雨の日の効き' }) +
         '<p class="hint">' + (mk ? esc('紫の点線＝' + mkNm + '。' + peerWhy()) : esc(NC_NOTE)) + 'どの部門・クラスで減るかは、下のボタンで掘り下げて見られます。</p>' + (mk ? peerQ() : '') +
         '<div class="nx"><button type="button" data-anhome="wx">' + esc(meta().st.nm) + 'の雨の日の効きを、部門 → 中分類 → クラスまで見る ▸</button></div></div>';
-    } else if (ME && ME.role === 'store') meH += '<div class="box"><p style="margin:0">' + esc((CUR && DATA[CUR] && DATA[CUR].none) || 'この店の雨の日の数を読み込んでいます…') + '</p></div>';
+    } else if (CUR && ME && ME.role === 'store') meH += '<div class="box"><p style="margin:0">' + esc((CUR && DATA[CUR] && DATA[CUR].none) || 'この店の雨の日の数を読み込んでいます…') + '</p></div>';
     // ② 全店・エリアの効き（同じ0の線・細い線＝確からしい幅）
     if (evRows.length) {
       var R = 5; evRows.forEach(function (r) { r.ev.areas.forEach(function (a) { R = Math.max(R, Math.abs(a.v), isFinite(a.lo) ? Math.abs(a.lo) : 0); }); }); R = Math.min(40, Math.ceil(R / 5) * 5);
@@ -3465,36 +3573,41 @@ var STORE_ORDER = [
     }
     // 幅のある PC（1480〜）: 自店の雨の日（左）と、全店・エリアの効き（右）を並べる（PO 11/17e「図を左右に」）
     h += meH && allH ? '<div class="wxtop"><div class="wx-me">' + meH + '</div><div class="wx-all">' + allH + '</div></div>' : meH + allH;
-    // ③ 店ごと（本部だけ・店の人にはほかの店の名前と数を出さない）
+    // ③ 店ごと（全店を見られる人・s1225a）。本部は、分析レポートの 3-2 の数が届いたら、店の中（部門 → クラス）まで押して開ける形に替わる
     if (hq && W32) h += blk('blk-w32', w32Block);   // 行を押す・雨の強さ・見る数を替えるときは、この塊だけを描き直す
-    else if (hq) {
-      w32Load();
-      var code = {}; ((ME.map && ME.map.areas) || []).forEach(function (a) { a.stores.forEach(function (s) { code[s.nm] = s; code[String(s.nm).replace(/店$/, '')] = s; }); });
-      var pick = evRows.filter(function (r) { return r.ev.stores && r.ev.stores.length; }), cur = pick[S.wl === 1 ? 0 : 1] || pick[0];
-      if (cur) {
-        var oi = function (s) { var m = code[s.name] || code[s.name + '店']; return m ? ordOf(m.c) : 9999; }, ss = cur.ev.stores.slice().sort(function (a, b) { return oi(a) - oi(b); }), Rs = 10;   // 店は正の店の並び（PO 11/18）
-        ss.forEach(function (s) { Rs = Math.max(Rs, Math.abs(s.v), isFinite(s.lo) ? Math.abs(s.lo) : 0); }); Rs = Math.min(50, Math.ceil(Rs / 5) * 5);   // s1124a: 目盛りの端を数から決める（前は注記の中に入っていて ±10% のままだった）
-        h += '<h2 class="sec" id="wxstores">店ごとの違い — ' + esc(cur.what) + '（本部だけ）</h2>' +
-          '<div class="wlsw" role="group" aria-label="雨の強さ">' + pick.map(function (r) { var i = /強い/.test(r.what) ? 1 : 0; return '<button type="button" data-wl="' + i + '" aria-pressed="' + (r === cur) + '">' + esc(r.what) + '</button>'; }).join('') + '</div>' +
-          '<div class="drill an"><div class="lg"><span>店ごとの来客数の差（店の並びの正の順）</span><span><i style="background:#1f2933;height:2px;vertical-align:3px"></i>確からしい幅</span><span>目盛りの端 ±' + Rs + '%</span>' + asideLg('エリア・雨の日の数') + '</div>' +
-          ss.map(function (s) { var m = code[s.name] || code[s.name + '店']; return ciRow(s.name, s.v, s.lo, s.hi, Rs, m ? ' data-wxstore="' + esc(m.c) + '" title="押すと、' + esc(m.nm) + 'の雨の日の効きを部門・クラスまで見られます"' : '', m && m.nc ? ' <small class="nctag">比べない</small>' : '', (s.area || '') + (s.days ? '・' + s.days + '日' : '')); }).join('') + '</div>' +
-          '<div class="hint">店を押すと、その店のステータスが「雨の日の効き」で開き、部門 → 中分類 → クラスへ掘れます。' + (cur.ev.stores_note ? esc(cur.ev.stores_note) : '') + '</div>' +
-          (W32_ERR ? '<div class="hint">店の中（部門 → クラス）の数を受け取れませんでした（' + esc(W32_ERR) + '）。<button type="button" class="hbtn" data-w32retry="1">もう一度受け取る</button>　' + extA('reports/#/WEATHER/w-s3b', '分析レポートの 3-2 で見る（新しいタブ）') + '</div>'
-            : '<div class="hint wait"><span class="spin" aria-hidden="true"></span>店の中（部門 → 中分類 → クラス）の数を受け取っています…（数秒・届いたら、この一覧が押して開ける形に替わります）</div>');
-      }
-    }
+    else if (seeAll()) { if (hq) w32Load(); h += blk('blk-wxst', function () { return wxStores(evRows, hq); }); }
     if (hq) {
       h += '<div class="box"><h3>図とグラフで全部見る（分析レポート「売れ方・ロス・天気の分析」・本部だけ・新しいタブで開きます）</h3><div class="chips">' +
         [['w-s1', '結論'], ['w-s3', '天気と来客数'], ['w-s3b', '店ごとの違い'], ['w-s3c', '部門ごとの店の並び'], ['w-s4', '部門ごとの買い方'], ['w-s4c', '雨の日に減る小分類'], ['w-s6', '時間帯と雨'], ['w-s6c', '天気と売れ残り']].map(function (x) { return extA('reports/#/WEATHER/' + x[0], esc(x[1]), 'chip'); }).join('') + '</div></div>';
     }
     return h;
   }
+  /** 天気と売れ方の「店ごとの違い」（辞書の中身の数・全店を見られる人）。hq＝本部（3-2 の数を待つ印を出す）。
+   *  店の正の順と押した先の店は、全店の地図から引く＝地図が届くまでは待ちの印（順の決まらない一覧を出さない） */
+  function wxStores(evRows, hq) {
+    var h = '';
+    if (!ME.map && myStore()) return '<h2 class="sec" id="wxstores">店ごとの違い</h2>' + mapWait();
+    var code = {}; ((ME.map && ME.map.areas) || []).forEach(function (a) { a.stores.forEach(function (s) { code[s.nm] = s; code[String(s.nm).replace(/店$/, '')] = s; }); });
+    var pick = evRows.filter(function (r) { return r.ev.stores && r.ev.stores.length; }), cur = pick[S.wl === 1 ? 0 : 1] || pick[0];
+    if (cur) {
+      var oi = function (s) { var m = code[s.name] || code[s.name + '店']; return m ? ordOf(m.c) : 9999; }, ss = cur.ev.stores.slice().sort(function (a, b) { return oi(a) - oi(b); }), Rs = 10;   // 店は正の店の並び（PO 11/18）
+      ss.forEach(function (s) { Rs = Math.max(Rs, Math.abs(s.v), isFinite(s.lo) ? Math.abs(s.lo) : 0); }); Rs = Math.min(50, Math.ceil(Rs / 5) * 5);   // s1124a: 目盛りの端を数から決める（前は注記の中に入っていて ±10% のままだった）
+      h += '<h2 class="sec" id="wxstores">店ごとの違い — ' + esc(cur.what) + '</h2>' +
+        '<div class="wlsw" role="group" aria-label="雨の強さ">' + pick.map(function (r) { var i = /強い/.test(r.what) ? 1 : 0; return '<button type="button" data-wl="' + i + '" aria-pressed="' + (r === cur) + '">' + esc(r.what) + '</button>'; }).join('') + '</div>' +
+        '<div class="drill an"><div class="lg"><span>店ごとの来客数の差（店の並びの正の順）</span><span><i style="background:#1f2933;height:2px;vertical-align:3px"></i>確からしい幅</span><span>目盛りの端 ±' + Rs + '%</span>' + asideLg('エリア・雨の日の数') + '</div>' +
+        ss.map(function (s) { var m = code[s.name] || code[s.name + '店']; return ciRow(s.name, s.v, s.lo, s.hi, Rs, m ? ' data-wxstore="' + esc(m.c) + '" title="押すと、' + esc(m.nm) + 'の雨の日の効きを部門・クラスまで見られます"' : '', m && m.nc ? ' <small class="nctag">比べない</small>' : '', (s.area || '') + (s.days ? '・' + s.days + '日' : '')); }).join('') + '</div>' +
+        '<div class="hint">店を押すと、その店のステータスが「雨の日の効き」で開き、部門 → 中分類 → クラスへ掘れます。' + (cur.ev.stores_note ? esc(cur.ev.stores_note) : '') + '</div>' +
+        (!hq ? '' : W32_ERR ? '<div class="hint">店の中（部門 → クラス）の数を受け取れませんでした（' + esc(W32_ERR) + '）。<button type="button" class="hbtn" data-w32retry="1">もう一度受け取る</button>　' + extA('reports/#/WEATHER/w-s3b', '分析レポートの 3-2 で見る（新しいタブ）') + '</div>'
+          : '<div class="hint wait"><span class="spin" aria-hidden="true"></span>店の中（部門 → 中分類 → クラス）の数を受け取っています…（数秒・届いたら、この一覧が押して開ける形に替わります）</div>');
+    }
+    return h;
+  }
   function lensWx() {
     var W = DICT.weather || {}, h = '<h1 class="vt" id="lvtop">天気と売れ方<small>' + esc(W.period || '') + '</small></h1>';
     var st = curStoreTop();
-    h += wxTop();   // 自店の雨の日の図 → 全店・エリア → 店ごと（本部だけ）→ 分析レポートの章
+    h += wxTop();   // 自店の雨の日の図 → 全店・エリア → 店ごと（全店を見られる人）→ 分析レポートの章（本部だけ）
     if (W.lead) h += '<p class="hint">' + esc(W.lead) + '</p>';
-    h += '<div class="wx">' + (W.groups || []).map(function (g) {
+    h += '<div class="wx" id="wxknow">' + (W.groups || []).map(function (g) {
       return '<div class="box"><h3>' + esc(g.short || '') + '<small style="font-weight:400;color:var(--sub)">　' + esc(g.title || '') + '</small></h3>' + (g.rows || []).map(function (r) { return '<div class="wxr" style="grid-template-columns:1fr"><div class="t"><b>' + esc(r.what) + '</b><small>' + esc(r.hitokoto || '') + '</small>' + (r.numbers ? '<details><summary class="hint" style="cursor:pointer">数字を見る</summary><small>' + esc(r.numbers) + '</small></details>' : '') + '</div></div>'; }).join('') + '</div>';
     }).join('') + '</div>';
     if (W.calendar && W.calendar.length) h += '<div class="box"><h3>暦（天気より大きく動く日）</h3>' + list(W.calendar) + '</div>';
@@ -3612,7 +3725,7 @@ var STORE_ORDER = [
     });
   }
   function w32Load() {
-    if (W32 || W32_P || W32_ERR || !ME || !(ME.role === 'hq' || ME.role === 'admin')) return W32_P;
+    if (W32 || W32_P || W32_ERR || !isHq()) return W32_P;
     if (!CAN_GZ || !(window.crypto && crypto.subtle) || typeof TextDecoder !== 'function') { W32_ERR = 'この端末のブラウザでは開けません'; return null; }
     var t0 = performance.now(), it = null;
     W32_P = AUTH.call('reportList').then(function (r) {
@@ -3702,7 +3815,7 @@ var STORE_ORDER = [
       WX_LG +   // 店のいまの雨の日の効きと同じ言葉（s1118b）
       '<span><i style="border-left:2px dashed #7c3aed;width:0"></i>その店</span><span><i style="background:#1f2933;height:2px;vertical-align:3px"></i>店の95%の幅</span>' +
       '<span>端 ±' + R + '%</span>' + asideLg(m ? '1人あたり点数' : '1人あたり売上') + '</div>';
-    return '<h2 class="sec" id="wxstores">店ごとの違い — ' + esc(rn) + 'の日の' + mn + '（本部だけ）</h2>' + sw + '<div class="drill an w32 wxd">' + lg + ruler(divTicks(R, 0, pctTick)) + rows + '</div>' +
+    return '<h2 class="sec" id="wxstores">店ごとの違い — ' + esc(rn) + 'の日の' + mn + '</h2>' + sw + '<div class="drill an w32 wxd">' + lg + ruler(divTicks(R, 0, pctTick)) + rows + '</div>' +
       '<div class="hint">店の行を押すと、すぐ下に部門が開きます。部門 → 中分類 → 小分類 → クラスと、押すたびに細かく開きます（もう一度押すと閉じる）。' +
       '店の行は店全体の' + (m ? '来客数（（ ）は1人あたり点数）' : '売上（（ ）は客単価）') + '、部門より下は' + (m ? 'その分類を買った人の数' : 'その分類の売上') + 'です。点の塗り・枠・点線は、数の確かさ（ふだんの揺れで説明できない確からしさ）。紫の点線は、その店の値です。行の地の色・左の帯は部門の印（増え減りの色ではありません）。' +
       '数は分析レポート「売れ方・ロス・天気の分析」' + (W32_LABEL ? '（' + esc(W32_LABEL) + '）' : '') + 'の 3-2 と同じです。' + extA('reports/#/WEATHER/w-s3b', 'レポートの 3-2 で見る（新しいタブ）') + '</div>';
@@ -3757,12 +3870,34 @@ var STORE_ORDER = [
     var ML = S[moName()] || [];   // s1127b: 部門ごとの店ごとの違いは dmo（部門ごとは店の行が いつも部門の中分類＝木が要る）
     if ((((S.view === 'home' || S.view === 'status') && !CUR) || S.view === 'dept') && ML.indexOf(String(code)) >= 0 && (S.view === 'dept' || S.an !== 'tm' || ML.some(function (k) { return String(k).indexOf(code + ':') === 0; }) || S.mdp)) { if (!redraw('blk-mcmp')) render({ keep: true }); else { maiRedraw(); pbar(); } }   // 曜日・時間帯で店の札だけを開いているときは、部門の札が地図の数なので描き直さない   // 部門ごとの「店ごとの違い」で開いた店も（s1118a）   // 本部の地図で開いている店: 店の比較の塊だけを描き直す
   }
+  /** 全店の地図を受け取る（往復1本・同じ物を2回頼まない）。本部は statusStart の返事に入っている。店のアカウントは、自分の店が出たあとに裏で（押したときには届いている） */
+  var MAP_P = null, MAP_ERR = '';
+  function mapLoad() {
+    if (!seeAll() || ME.map) return null;
+    if (MAP_P) return MAP_P;
+    MAP_ERR = '';
+    MAP_P = AUTH.call('statusMap', CAN_GZ ? { gz: true } : null).then(function (r) {
+      return r && r.ok && r.mapgz ? unzipJson(r.mapgz).then(function (m) { r.map = m; return r; }) : r;
+    }).then(function (r) {
+      MAP_P = null;
+      if (r && r.ok && r.map) { ME.map = r.map; IDX = null; }   // 探す欄の「店」も作り直す
+      else { MAP_ERR = String((r && r.error) || 'うまく読み込めませんでした').slice(0, 80); if (r && r.auth) { onFail(r); return; } }
+      mapArrived();
+    }, function () { MAP_P = null; MAP_ERR = '通信できませんでした'; mapArrived(); });
+    return MAP_P;
+  }
+  function mapArrived() { if (((S.view === 'home' || S.view === 'status') && !CUR) || S.view === 'dept' || S.view === 'wx') render({ keep: true }); }
+  /** 地図を待つ印（無ければ頼む）・受け取れなかったときは理由ともう一度 */
+  function mapWait() {
+    if (!MAP_ERR) { mapLoad(); return '<div class="hint wait"><span class="spin" aria-hidden="true"></span>全店の数を読み込んでいます…</div>'; }
+    return '<div class="box"><p style="margin:0">全店の数を受け取れませんでした（' + esc(MAP_ERR) + '）。<button type="button" class="hbtn" data-mapretry="1">もう一度受け取る</button></p></div>';
+  }
   function ensureTree() {
     if (TREE || TREE_P || !ME || !CUR) return TREE_P;
     TREE_P = fetchTree(CUR);
     return TREE_P;
   }
-  /** 店を選ぶ（本部が全体の地図から）。その店の木が無ければ受け取る（往復1本・待ちの印）。店の人は、スマレコの名簿の所属の1店だけ */
+  /** 店を選ぶ（本部が全体の地図から）。その店の木が無ければ受け取る（往復1本・待ちの印） */
   function pickStore(code, dep) {
     var path = dep ? ['S', dep] : ['S'], T = treeOf(code);
     if (dep && T && T.N[dep] && T.N[dep].lv > 1) { path = []; for (var x = dep, g = 0; x && T.N[x] && g++ < 8; x = T.N[x].p) if (T.N[x].lv !== 3) path.unshift(x); }   // s1125a: 中分類・クラスから開くときは、その段まで（AI のコメントの次の一手）
@@ -3832,7 +3967,7 @@ var STORE_ORDER = [
 
   // ── 入口の重ね（ログイン・読み込み中）
   // s1127a（PO 2026-11-26「ハチの動きOK　他へ広げて下さい」・決まり＝ハブ 40_projects_index\project_mitsubachi_character.md）: 共通の部品 mitsubachi.js（_共通\ミツバチ の写し）のハチを、幕の字の横に添える。
-  //   待ち（開く・ログインを確かめる）: 開いた直後は透明の幕で押せなくするだけ。0.3 秒を超えたら幕を敷き、ハチ（出るたびに 8 の字に飛ぶ〈半分〉・花の蜜を吸う〈2 割〉・はちみつを運ぶ〈2 割〉・お昼寝〈1 割〉のどれか＝部品 0.4.1）と「〜しています」のカード（0.3 秒までに終われば何も作らない）。
+  //   待ち（開く・ログインを確かめる）: 開いた直後は透明の幕で押せなくするだけ。0.3 秒を超えたら幕を敷き、ハチ（出るたびに 8 の字に飛ぶ・花の蜜を吸う・はちみつを運ぶ・お昼寝・ごくたまに招き猫や猫＝部品 0.5.0。割合は部品が持つ）と「〜しています」のカード（0.3 秒までに終われば何も作らない）。
   //     8 秒で字の下に「時間がかかっています（通信を確かめています）」。30 秒は auth.js が待つのをやめる → やり直せば直るエラー（通信・30 秒・窓口の一時の誤り）は、
   //     同じ幕にハチの困り顔・理由・「もう一度」（showRetry）。人が直す誤り（ログインの期限・札が違う・使えないアカウント）は、いままでどおり字とログインの釦（ハチは出さない）。
   //   部品が読めない端末でも、前と同じ字と回る印で動く。opt.style・o.style は、ハチの見本（bee-demo.js）だけが使う＝絵の案をこの1枚だけ決める（選びは変えない）
@@ -3931,18 +4066,22 @@ var STORE_ORDER = [
       }
       if (ds.view === 'home-map') { if (narrowNav()) sideOpen(false); mapRoot(); return; }
       if (ds.view) { go({ view: ds.view }, { top: true }); return; }
-      if (ds.store) { pickStore(ds.store, ds.sdep); return; }   // 本部の地図の店の札（部門を選んでいれば、その店のその部門へ）
+      if (ds.store) { if (narrowNav()) sideOpen(false); pickStore(ds.store, ds.sdep); return; }   // 本部の地図の店の札（部門を選んでいれば、その店のその部門へ）
       if (ds.mdp != null) { scopeGo({ mdp: ds.mdp }); return; }   // 本部の地図の見る範囲（全部門／部門）: その範囲の全体へ（開いていた立体は外す・s1127b）
       if (ds.mar != null) { scopeGo({ mar: ds.mar }); return; }   // 同（全社／エリア・s1118a）
       if (ds.mts != null) { if (+ds.mts !== S.mts) go({ mts: +ds.mts }, { keep: true, part: 'blk-mcmp' }); return; }   // 店の比較の小さな立体の目盛り（どの店も同じ／店ごと）: 店の比較の塊だけ
-      if (ds.anhome) { go({ view: 'status', path: ['S'], an: ds.anhome }, { top: true }); return; }   // 天気と売れ方 → 自店のステータスをその分析で
+      if (ds.anhome) { if (window.PopWin) PopWin.close(); go({ view: 'status', path: ['S'], an: ds.anhome }, { top: true }); return; }   // 天気と売れ方 → 自店のステータスをその分析で
       if (ds.wxstore) { pushHist(); useStore(ds.wxstore); S.view = 'status'; S.path = ['S']; S.open = []; S.an = 'wx'; render({ top: true }); ensureTree(); return; }   // 本部: 店ごとの雨の効き → その店を雨の日の効きで
       if (ds.an) { go({ an: ds.an }, { keep: true }); return; }
-      if (ds.wl != null) { go({ wl: +ds.wl }, { keep: true, part: S.view === 'wx' && W32 ? 'blk-w32' : '' }); return; }   // 天気と売れ方の店ごとの違いの中なら、その塊だけ
+      if (ds.rain) { rainOpen(b, ds.rain); return; }
+      if (ds.rainq) { rainAsk(b, ds.rainq); return; }
+      if (ds.raingo) { PopWin.close(); S.an = 'wx'; drillTo(ds.raingo); return; }
+      if (ds.wl != null) { if (window.PopWin) PopWin.close(); go({ wl: +ds.wl }, { keep: true, part: S.view !== 'wx' ? '' : W32 ? 'blk-w32' : seeAll() ? 'blk-wxst' : 'blk-rain', parts: S.view === 'wx' && seeAll() ? ['blk-rain'] : null }); return; }   // 天気と売れ方の店ごとの違いの中なら、その塊だけ
       if (ds.m) { go({ m: ds.m }, { keep: true }); return; }
       if (ds.tog) { toggleOpen(ds.tog); return; }   // 掘り下げの行: その場で開く・閉じる
       if (ds.w32 != null) { w32Toggle(+ds.w32); return; }   // 天気と売れ方の店ごとの違い: その場で開く・閉じる（往復 0）
       if (ds.wm != null) { go({ wm: +ds.wm }, { keep: true, part: S.view === 'wx' && W32 ? 'blk-w32' : '' }); return; }   // 同: 売上／来客数
+      if (ds.mapretry) { MAP_ERR = ''; render({ keep: true }); return; }
       if (ds.w32retry) { W32_ERR = ''; w32Load(); render({ keep: true }); return; }
       if (ds.yev) { var yo = (S.yo || []).slice(), yi = yo.indexOf(ds.yev); if (yi >= 0) yo.splice(yi, 1); else yo.push(ds.yev); go({ yo: yo }, { keep: true, part: 'blk-year' }); return; }   // 年間の流れの行: すぐ下に開く（往復 0）
       if (ds.mtog) { var mk = ds.mtog, mq = moName(), mo = S[mq] || [], mch = {}; if (mo.indexOf(mk) >= 0) mo = moClose(mo, mk); else { mo = mo.concat([mk]); var dd0 = DATA[mk.split(':')[0]]; if (dd0 && dd0.err) dd0.err = ''; } if (b.classList.contains('tmt') && tmFast(b, mk, mo)) return; mch[mq] = mo; go(mch, { keep: true, part: mk.indexOf('A:') === 0 ? '' : 'blk-mcmp', parts: ['blk-mai'] }); return; }   // 本部の地図の店の比較: 店 → 部門 → 中分類 → クラスを、すぐ下に（店の比較の塊だけを描き直す）
@@ -4035,7 +4174,8 @@ var STORE_ORDER = [
       window.__statusT = { start: performance.now() - t0 };
       if (CUR) ensureTree();
       loadDict();   // 辞書の中身と探す欄の読みの表を、裏で受け取る（型の選び・探すは、そのあと往復 0）
-      if (r.role === 'hq' || r.role === 'admin') setTimeout(w32Load, 1200);
+      if (isHq()) setTimeout(w32Load, 1200);
+      else if (seeAll() && !r.map) setTimeout(mapLoad, 1800);   // s1225a: 店のアカウント＝全店の地図を裏で1回（自分の店の木のあと）
       setTimeout(gdFetch, 2500);   // 利用ガイドの中身を、最初の画面のあとに裏で1回（押したときの待ちを 0 に）   // 天気と売れ方の店ごとの違い（分析レポート 3-2 と同じ数）を、最初の画面のあとに裏で受け取る
     }, function (e) { showRetry({ title: '開けませんでした', text: netText(e), retry: again }); });   // 通信の失敗・30 秒（やり直せば直る）と、描く所の失敗を分けて知らせる
   }
