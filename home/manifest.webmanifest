@@ -1,0 +1,29 @@
+{
+ "name": "店舗運営/MDの辞書",
+ "short_name": "MDの辞書",
+ "lang": "ja",
+ "id": "/tenpo-release/",
+ "start_url": "../",
+ "scope": "../",
+ "display": "browser",
+ "icons": [
+  {
+   "src": "icon-192.png?v=8e2d2cc9",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png?v=8e2d2cc9",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "maskable-512.png?v=8e2d2cc9",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

@@ -1,10 +1,17 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; font-src 'none'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; font-src 'none'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>店舗運営/MDの辞書</title>
-<link rel="stylesheet" href="mitsubachi.css?v=0.4.1">
-<link rel="stylesheet" href="style.css?v=94003cfe57">
+<!-- home-icon -->
+<link rel="icon" href="home/tab.svg?v=0c3866f1" type="image/svg+xml">
+<link rel="apple-touch-icon" href="home/icon-180.png?v=0c3866f1">
+<link rel="manifest" href="home/manifest.webmanifest?v=0c3866f1">
+<meta name="apple-mobile-web-app-title" content="MDの辞書">
+<!-- /home-icon -->
+<link rel="stylesheet" href="mitsubachi.css?v=0.5.0">
+<link rel="stylesheet" href="popwin.css?v=13ecf2a456">
+<link rel="stylesheet" href="style.css?v=c6ae2903ee">
 <script src="boot.js?v=97d93dded1"></script>
 </head><body>
 <header id="hdr">
@@ -33,10 +40,11 @@
 <div id="fh" aria-hidden="true"></div><div id="toast" aria-live="polite"></div>
 <div id="dlg" role="dialog" aria-modal="true"><div class="in" id="dlgin"></div></div>
 <div id="gate" hidden><div class="gin"><div class="gttl">店舗運営/MDの辞書</div><p id="gate-msg"></p><div id="gate-card"></div><div id="gate-busy" hidden><span class="spin" aria-hidden="true"></span></div><button type="button" id="gate-login" hidden>Google でログイン</button></div></div>
-<script src="config.js?v=0b1e7b1f41"></script>
+<script src="config.js?v=22307c81ac"></script>
 <script src="search_norm.js?v=569d023cd0"></script>
-<script src="mitsubachi.js?v=0.4.1"></script>
+<script src="mitsubachi.js?v=0.5.0"></script>
 <script src="auth.js?v=a29ef07a2f"></script>
-<script src="status.js?v=88e3b5ae7f"></script>
+<script src="popwin.js?v=3aec7b9628"></script>
+<script src="status.js?v=2abecb21b9"></script>
 <script src="bee-demo.js?v=bae16d6e83"></script>
 </body></html>

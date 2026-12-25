@@ -1236,4 +1236,53 @@ body.beedemo{overflow:hidden}
 /* s1127c: 店の画面の題は、どの段でも同じ高さ（店の段だけ「← 全店のいまへ」が付く・段を移っても、その下の物が動かない） */
 h1.vt.vtn{min-height:38px}
 
-:root{--css-build:"status-web-2026-12-11a"}
+/* 明日は雨のとき（s1224a）: 雨の量を選ぶ → 結論の1行 → 3つの数 → 作る量｜発注・品出し。くわしい数は小窓 */
+:root{--pw-line:#1f4f8f;--pw-fg:#1f2933}
+#blk-rain{margin-bottom:18px}
+.rth{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.rth .lb{font-size:14px;font-weight:800;color:var(--sub)}
+.rth .wlsw{margin:0 10px 0 0}.rth .wlsw button{min-height:44px;font-size:15.5px;padding:0 16px;border-radius:22px}
+.rq{border:0;background:none;color:var(--brand);font:inherit;font-size:14px;font-weight:700;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:4px;cursor:pointer;min-height:36px;padding:0 6px;border-radius:6px}
+.rq:hover,.rq.pw-on{background:var(--brand2)}
+.rtl{font-size:19px;font-weight:800;margin:10px 2px;line-height:1.5}
+.rtk{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 12px}
+.rk{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:1px solid var(--line);border-radius:12px;background:#fff;padding:9px 16px;font:inherit;color:inherit;cursor:pointer;min-width:230px}
+.rk:hover,.rk.pw-on{border-color:var(--brand);background:#f8fbff}
+.rk .kn{font-size:13.5px;font-weight:700;color:var(--sub)}
+.rk .kv{font-size:15px;font-weight:700}.rk .kv b{font-size:27px;line-height:1.2;font-variant-numeric:tabular-nums}
+.rk .ks{font-size:13.5px;color:var(--sub)}
+.rtg{display:grid;gap:14px;align-items:start}
+@media (min-width:1100px){.rtg{grid-template-columns:repeat(2,minmax(0,760px))}}
+.rtg>section{margin:0}.rtg h3{margin:0 0 4px}.rtg h3 small{font-weight:400;color:var(--sub);margin-left:8px;font-size:13.5px}
+.rtr,.rtax{display:grid;grid-template-columns:8.2em minmax(6em,9em) 4.2em minmax(120px,1fr);gap:12px;align-items:center;width:100%}
+.rtr{border:0;border-top:1px solid #eef2f7;background:none;font:inherit;color:inherit;text-align:left;min-height:46px;padding:5px 12px 5px 4px;cursor:pointer}
+.rtr:hover,.rtr.pw-on{background:#f1f6fd}
+.rtr .rn{font-size:16px;font-weight:800;overflow-wrap:anywhere}
+.rtr .rv{text-align:right;font-size:14px;font-variant-numeric:tabular-nums}.rtr .rv b{font-size:20px}
+.rtax{padding:0 12px 0 4px;min-height:22px;font-size:12.5px;color:var(--sub)}.rtax .rh{grid-column:2/4;text-align:right}
+.rtax>span:nth-child(2){display:none}
+.rtax .ax{position:relative;height:18px}.rtax .ax i{position:absolute;transform:translateX(-50%);font-style:normal;font-weight:700;white-space:nowrap;color:#334155}.rtax .ax i.c{color:#6d28d9}
+.rs{display:inline-block;text-align:center;font-size:13px;font-weight:800;border-radius:6px;padding:3px 8px;line-height:1.4;white-space:nowrap;border:1.5px solid transparent}
+.rs.keep{background:#1d5fbf;color:#fff}.rs.cut{background:#c0392b;color:#fff}.rs.fit{background:#e6ebf2;color:#1f2933}.rs.same{background:#fff;border-color:#94a3b8;color:#334155}
+.rtc{display:grid;grid-template-columns:8.2em minmax(0,1fr);gap:12px;align-items:start;border-top:1px solid #eef2f7;padding:8px 4px}
+.rcs{display:flex;flex-wrap:wrap;gap:6px}
+.rcs button{border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:14px;color:inherit;min-height:32px;padding:0 9px;cursor:pointer}
+.rcs button b{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--sub)}
+.rcs button:hover,.rcs button.pw-on{border-color:var(--brand);background:var(--brand2)}
+.rtin{margin:6px 0 10px}.rtin button{border:2px solid var(--brand);border-radius:22px;background:#fff;color:var(--brand);font:inherit;font-weight:800;min-height:42px;padding:0 18px;cursor:pointer}.rtin button:hover{background:var(--brand2)}
+.pw p{margin:0 0 8px;font-size:14.5px;line-height:1.65}
+.rth4{margin:0 0 6px;font-size:16.5px;display:flex;gap:10px;align-items:center}
+.rtt{border-collapse:collapse;margin:0 0 8px;font-size:14.5px}.rtt th{font-weight:600;color:var(--sub);text-align:left;padding:3px 14px 3px 0;white-space:nowrap;vertical-align:top}.rtt td{padding:3px 0}.rtt small{color:var(--sub);font-size:12.5px;white-space:nowrap}
+.pw .nx button{border:1px solid var(--brand);border-radius:8px;background:#fff;color:var(--brand);font:inherit;font-weight:700;min-height:38px;padding:0 12px;cursor:pointer}
+@media (max-width:640px){
+  .rtl{font-size:17px}.rk{min-width:0;flex:1 1 100%}
+  .rtr,.rtax{grid-template-columns:7.6em minmax(0,1fr) 3.8em;gap:4px 8px}.rtr .rtb,.rtax .ax{grid-column:1/-1}.rtax>span:first-child{display:none}.rtax .rh{grid-column:1/-1}
+  .rtc{grid-template-columns:1fr;gap:6px}.rtr .rs{font-size:12.5px;padding:3px 5px}
+}
+/* 利用ガイドの模式図（s1224a・明日は雨のとき）: 行は、札・売場・売れる見込み・点（縦の線＝ふだん） */
+.guide2 .mk-lead{font-size:15px}.guide2 .mk-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:6px 14px;align-items:start}.guide2 .mk-two>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.guide2 .mk-row.rwx{grid-template-columns:6.6em minmax(0,5.4em) 3em minmax(60px,1fr)}.guide2 .mk-row.rwx .rn{font-weight:700}.guide2 .mk-row.rwx .rb .z{left:75%}.guide2 .mk-row.rwx.nob{grid-template-columns:6.6em minmax(0,1fr)}
+.guide2 .mk-row.rwx .rs{font-size:12.5px;padding:2px 4px}
+.guide2 .mk-two>span.mk-pw{border:2px solid #1f4f8f;border-radius:10px;background:#fff;padding:6px 10px;font-size:14px;box-shadow:0 4px 14px rgba(15,23,42,.16)}
+
+:root{--css-build:"status-web-2026-12-25a"}
