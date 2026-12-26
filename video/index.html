@@ -5,8 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZLNdaCs7Vyi5pvMAfA7XYWfb7+3gINzvaElHCf+RNFI=' 'sha256-dsOgWoexqLIeVT0a5RYN+mVaPBOqbkrcSfZyx7Z77Iw=' 'sha256-loQczLPmeZx3XlkSS/82tuLEMaCrthhuuwxhwrkV4Pk=' 'sha256-QYLZCMRqg5Qniw+u+J8UI2lSlfCwjVzUTxbv1dJtUFA=' 'sha256-7SAvWnBhQ03aHujnwGEJJ2cnFx459NXDiOXU3DRPCEM='; style-src 'sha256-QA56DkgKovDN+F7KGYXVsb368PEBKzkNGIGdm1ca/kM=' 'sha256-oCa6wBBvVuUkaANJ1KvcVapWcpxQ/uLWoTjumFCk40A='; img-src data:; media-src blob:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; object-src 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZLNdaCs7Vyi5pvMAfA7XYWfb7+3gINzvaElHCf+RNFI=' 'sha256-dsOgWoexqLIeVT0a5RYN+mVaPBOqbkrcSfZyx7Z77Iw=' 'sha256-loQczLPmeZx3XlkSS/82tuLEMaCrthhuuwxhwrkV4Pk=' 'sha256-wPGMfL2zd048AT735YFjFJSUsVeRqkPDN15ydEdJBqg=' 'sha256-LOFdxBiKYaDVHC0iVdzFhBJ32D24OIp42lh8a/dwsnU='; style-src 'sha256-QA56DkgKovDN+F7KGYXVsb368PEBKzkNGIGdm1ca/kM=' 'sha256-6A3lCTmlnSMZBO7JBZ8NuelA/eBUwkVY20KwDPogMfU='; img-src 'self' data:; manifest-src 'self'; media-src blob:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; object-src 'none'; form-action 'none'">
 <title>AI教材</title>
+<!-- home-icon -->
+<link rel="icon" href="home/tab.svg?v=ed4b6c59" type="image/svg+xml">
+<link rel="apple-touch-icon" href="home/icon-180.png?v=ed4b6c59">
+<link rel="manifest" href="home/manifest.webmanifest?v=ed4b6c59">
+<meta name="apple-mobile-web-app-title" content="AI教材">
+<!-- /home-icon -->
 <script>// Google から戻ったアドレスの # 以降（ログインの札）を、ほかの台本より先に取り出してアドレスから消す。
 // 消さないと、履歴・画面のアドレス欄に札が残る。取り出した値は app.js が合言葉（state）と照らしてから使う
 (function () {
@@ -223,7 +229,10 @@ button { font: inherit; cursor: pointer; }
 button:focus-visible, summary:focus-visible, .ver:focus-visible { outline: 3px solid #1669c9; outline-offset: 2px; }
 
 /* 上の帯: 名前は左上の1か所。右に、だれでログインしているかとログアウトを寄せる */
-.bar { display: flex; align-items: center; justify-content: space-between; gap: 6px 16px; min-height: 60px; padding: 6px 16px; background: #fff; border-bottom: 1px solid var(--line); }
+.bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 6px 16px; min-height: 60px; padding: 6px 16px; background: #fff; border-bottom: 1px solid var(--line); }
+.bar-l { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.bar .home { border-color: #1d4ed8; background: #1d4ed8; color: #fff; font-weight: 700; }
+.bar .home:hover { background: #1e40af; }
 .bar h1 { margin: 0; font-size: 21px; font-weight: 700; color: var(--deep); white-space: nowrap; }
 .who { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 15px; color: var(--sub); }
 #account { overflow-wrap: anywhere; }
@@ -259,6 +268,22 @@ button:focus-visible, summary:focus-visible, .ver:focus-visible { outline: 3px s
 .v[aria-current="true"] b, .v[aria-current="true"] small, .v[aria-current="true"] .go { color: #fff; }
 .v[aria-current="true"] .no { background: #fff; color: var(--green); }
 .v[aria-current="true"] .spin { border-color: #ffffff66; border-top-color: #fff; }
+
+/* ポータルの「使う前の確認」から来たとき（need）: 見る2本を青い枠で囲み、ほかは下に分ける。青＝ポータルの確認の画面と同じ色 */
+.need { display: flex; flex-direction: column; gap: 10px; }
+.need-lead { margin: 0; color: #fff; }
+.need-lead b { display: block; font-size: 19px; line-height: 1.4; }
+.need-lead span { display: block; font-size: 15px; line-height: 1.5; }
+.need-rest { margin: 6px 2px 0; font-size: 15px; font-weight: 700; color: var(--sub); }
+.is-need .need { padding: 12px; border-radius: 14px; background: #1d4ed8; }
+.is-need .need .v { min-height: 80px; border: 3px solid #1d4ed8; }
+.is-need .need .v .no { background: #1d4ed8; color: #fff; }
+.is-need .need .v b { font-size: 18px; color: #1e3a8a; }
+.is-need .need .v .go { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #1d4ed8; color: #fff; }
+.is-need .need .v[aria-current="true"] { background: #1e3a8a; border-color: #fde047; }
+.is-need .need .v[aria-current="true"] b { color: #fff; }
+/* 「ポータルへ戻る」でタブが閉じなかったときの一言（押した所のすぐ下） */
+.leave { position: fixed; z-index: 60; max-width: min(360px, calc(100vw - 24px)); margin: 0; padding: 10px 14px; border-radius: 10px; background: #0f172a; color: #fff; font-size: 16px; line-height: 1.5; box-shadow: 0 6px 20px #0005; }
 
 /* 見出し（動画・読み物）と読み物の札。動画を見られないアカウントは、一覧だけの1列 */
 .sec-h { margin: 6px 2px 0; font-size: 17px; color: var(--deep); }
@@ -344,7 +369,7 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
 </head>
 <body>
 <header class="bar">
-  <h1>AI教材</h1>
+  <div class="bar-l"><button id="home" class="ghost home" type="button" hidden>‹ ポータルへ戻る</button><h1>AI教材</h1></div>
   <div class="who" id="who" hidden>
     <span id="account"></span>
     <button id="logout" class="ghost" type="button">ログアウト</button>
@@ -365,7 +390,9 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
     <nav class="list" aria-label="AI教材の一覧">
       <div id="videos" class="list">
         <h2 class="sec-h">動画</h2>
-        <p class="tip">見たい動画を押してください。<br>はじめての方は 1 から順に。</p>
+        <p class="tip" id="tip">見たい動画を押してください。<br>はじめての方は 1 から順に。</p>
+        <div id="need" class="need">
+        <p id="need-lead" class="need-lead" hidden><b>見るのは、この2本です</b><span>見終わったら、ポータルに戻って「見ました」を押します。</span></p>
         <div class="row" data-row="BEGINNER">
           <button class="v" type="button" data-video="BEGINNER"><span class="no" aria-hidden="true">1</span><span class="tt"><b>はじめてのAI</b><small data-hint="BEGINNER" aria-live="polite">約7分</small></span><span class="go" aria-hidden="true">▶</span></button>
           <div class="st" data-status="BEGINNER" role="status" aria-live="polite" hidden></div>
@@ -374,6 +401,8 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
           <button class="v" type="button" data-video="SAFETY"><span class="no" aria-hidden="true">2</span><span class="tt"><b>AI利活用 安全ガイド</b><small data-hint="SAFETY" aria-live="polite">約11分</small></span><span class="go" aria-hidden="true">▶</span></button>
           <div class="st" data-status="SAFETY" role="status" aria-live="polite" hidden></div>
         </div>
+        </div>
+        <h3 id="need-rest" class="need-rest" hidden>ほかの動画（見なくても進めます）</h3>
         <div class="row" data-row="GEMINI">
           <button class="v" type="button" data-video="GEMINI"><span class="no" aria-hidden="true">3</span><span class="tt"><b>Gemini はじめての使い方</b><small data-hint="GEMINI" aria-live="polite">約1分40秒・字幕つき</small></span><span class="go" aria-hidden="true">▶</span></button>
           <div class="st" data-status="GEMINI" role="status" aria-live="polite" hidden></div>
@@ -396,6 +425,7 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
       <button class="v d" type="button" data-doc="gemini"><span class="no" aria-hidden="true">D</span><span class="tt"><b>Gemini 利用ガイド</b><small>はじめての使い方</small></span><span class="go" aria-hidden="true">›</span></button>
       <button class="v d" type="button" data-doc="canvas"><span class="no" aria-hidden="true">E</span><span class="tt"><b>Gemini Canvas 利用ガイド</b><small>資料からアプリまで</small></span><span class="go" aria-hidden="true">›</span></button>
       <button class="v d" type="button" data-doc="notebook"><span class="no" aria-hidden="true">F</span><span class="tt"><b>Gemini Notebook 利用ガイド</b><small>資料を読ませて聞く</small></span><span class="go" aria-hidden="true">›</span></button>
+      <button class="v d" type="button" data-doc="aimanual"><span class="no" aria-hidden="true">G</span><span class="tt"><b>AIマニュアル利用ガイド</b><small>教えて！◯◯くんへの聞き方</small></span><span class="go" aria-hidden="true">›</span></button>
     </nav>
 
     <div id="stage" class="stage idle">
@@ -1360,7 +1390,7 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
   }
   function listen(target, ev, fn, opt) { target.addEventListener(ev, fn, opt); cur.off.push(function () { target.removeEventListener(ev, fn, opt); }); }
 
-  /** 読み物を付ける。root＝読み物の箱（.aidoc）。o.onBack()・o.onGo(読み物, 着く節, 戻ったときに着く節)・o.prefetch(読み物)・o.land（着く節） */
+  /** 読み物を付ける。root＝読み物の箱（.aidoc）。o.onBack(押した釦)・o.backText（戻る先の名前）・o.onPrev()（前の読み物へ・無ければ null）・o.onGo(読み物, 着く節, 戻ったときに着く節)・o.prefetch(読み物)・o.land（着く節） */
   function mount(root, o) {
     unmount();
     cur = { root: root, off: [], hist: [], pinned: '' };
@@ -1380,10 +1410,11 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
     // ── 戻る・ほかの読み物へ（読み物の外の画面へ渡す）
     listen(root, 'click', function (e) {
       var t = e.target && e.target.closest ? e.target : null; if (!t) return;
-      var back = t.closest('[data-doc-back]'); if (back) { e.preventDefault(); o.onBack(); return; }
+      var back = t.closest('[data-doc-back]'); if (back) { e.preventDefault(); o.onBack(back); return; }
       var go = t.closest('[data-doc-go]');
       if (go) { e.preventDefault(); o.onGo(go.getAttribute('data-doc-go'), go.getAttribute('data-land') || '', go.getAttribute('data-from-land') || currentSection()); }
     });
+    if (o.backText) root.querySelectorAll('[data-doc-back] .vg-back-l').forEach(function (s) { s.textContent = o.backText; });
     var pre = function (e) { var go = e.target.closest && e.target.closest('[data-doc-go]'); if (go && o.prefetch) o.prefetch(go.getAttribute('data-doc-go')); };
     listen(root, 'pointerover', pre, { passive: true });
     listen(root, 'focusin', pre);
@@ -1426,7 +1457,7 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
 
     // ── ひとつ前に戻る・TOP（帯の左・いつも見える）
     var prevBtns = Array.prototype.slice.call(root.querySelectorAll('[data-vg-prev]'));
-    function paintPrev() { prevBtns.forEach(function (b) { b.setAttribute('aria-disabled', cur.hist.length ? 'false' : 'true'); b.style.opacity = cur.hist.length ? '1' : '.45'; }); }
+    function paintPrev() { var can = cur.hist.length > 0 || !!o.onPrev; prevBtns.forEach(function (b) { b.setAttribute('aria-disabled', can ? 'false' : 'true'); b.style.opacity = can ? '1' : '.45'; }); }
     function pushHist() { cur.hist.push(window.scrollY); if (cur.hist.length > 30) cur.hist.shift(); paintPrev(); }
     function flash(el) { el.classList.remove('is-landing'); void el.offsetWidth; el.classList.add('is-landing'); }
     function target(el) { return Math.max(0, el.getBoundingClientRect().top + window.scrollY - offset() - 10); }
@@ -1456,7 +1487,7 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
       };
       setTimeout(tick, 80);
     }
-    prevBtns.forEach(function (b) { listen(b, 'click', function () { if (!cur.hist.length) return; var y = cur.hist.pop(); paintPrev(); cur.pinned = ''; glide(y); }); });
+    prevBtns.forEach(function (b) { listen(b, 'click', function () { if (!cur.hist.length) { if (o.onPrev) o.onPrev(); return; } var y = cur.hist.pop(); paintPrev(); cur.pinned = ''; glide(y); }); });
     root.querySelectorAll('[data-vg-top]').forEach(function (b) { listen(b, 'click', function () { pushHist(); cur.pinned = ''; glide(0); }); });
     paintPrev();
 
@@ -1490,19 +1521,6 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
     }
     placePanels();
     if (boxes.length && mq.addEventListener) { mq.addEventListener('change', placePanels); cur.off.push(function () { mq.removeEventListener('change', placePanels); }); }
-
-    // ── Gemini Notebook: キャラクターを押すと、その入口を出す
-    listen(root, 'click', function (e) {
-      var b = e.target.closest && e.target.closest('[data-ai-pick]'); if (!b) return;
-      var k = b.getAttribute('data-ai-pick');
-      root.querySelectorAll('[data-ai-pick]').forEach(function (x) {
-        var on = x === b;
-        x.classList.toggle('ai-tab-active', on); x.classList.toggle('border-blue-600', on); x.classList.toggle('border-slate-100', !on);
-      });
-      var shown = null;
-      root.querySelectorAll('[data-ai-panel]').forEach(function (p) { p.hidden = p.getAttribute('data-ai-panel') !== k; if (!p.hidden) shown = p; });
-      if (shown) setTimeout(function () { try { shown.scrollIntoView({ block: 'nearest' }); } catch (x) { /* 古い端末 */ } }, 50);
-    });
 
     // ── 写真の番号（手順と図の同じ番号が光る）・大きく見る
     function hot(pair, n) { pair.querySelectorAll('[data-n]').forEach(function (x) { x.classList.toggle('is-hot', !!n && x.getAttribute('data-n') === n); }); }
@@ -1640,11 +1658,11 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
 })();
 </script>
 <script>// 画面「AI教材」（動画と読み物）: ログインを確かめてから、窓口（辞書の GAS の動画の口）が返す小分けをつないで再生する。
-//   読み物（安全ガイド3編・Gemini の3つの利用ガイド・2026-12-17 ポータルから移した）も、窓口がログインを確かめてから1つずつ返す。
+//   読み物（安全ガイド3編・Gemini の3つの利用ガイド・AIマニュアル利用ガイド・2026-12-17 ポータルから移した）も、窓口がログインを確かめてから1つずつ返す。
 // 信頼境界:
 //   - この画面（GitHub Pages・公開）に動画・読み物の本文・ドライブの番号・会社のドメイン・鍵を置かない
 //   - だれが見られるかは窓口が毎回決める。画面の判断では開けない
-//   - 戻りのアドレスの # 以降・?doc= は誰でも作れる値。合言葉（state）は、この端末で出した物と一致したときだけ使う。読み物の名前は決めた6つだけ
+//   - 戻りのアドレスの # 以降・?doc= は誰でも作れる値。合言葉（state）は、この端末で出した物と一致したときだけ使う。読み物の名前は決めた7つだけ・?from= ?need= は見た目を替えるだけ
 //   - 読み物の本文は窓口（自分たちの GAS）から来るが、入れる前に決めた札・属性だけに絞る（docs.js の clean）。台本は CSP で動かない
 //   - 札: アプリの7日の札（辞書と同じ置き場・同じ公開元の localStorage）を使う。無ければ Google の札（このタブの中だけ・sessionStorage）
 //     ログアウトで両方を捨てる（辞書もログアウトになる）。Google 側の許可は取り消さない
@@ -1654,16 +1672,17 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
 //   合言葉の頭（video-）を見て、札に触らずこの画面へ渡す（戻り先の登録を増やさないため）。
 (function () {
   'use strict';
-  var WEB_BUILD = 'video-web-2026-12-24a';
+  var WEB_BUILD = 'video-web-2026-12-25a';
   var cfg = window.AI_GUIDE_CONFIG || {};
   var TITLES = { BEGINNER: 'はじめてのAI', SAFETY: 'AI利活用 安全ガイド', GEMINI: 'Gemini はじめての使い方', CANVAS: 'Gemini Canvas で 資料からアプリまで', NOTEBOOK: 'Gemini Notebook はじめて' };
-  var DOC_TITLES = { 'guideline-basic': 'AI利活用 安全ガイド 基礎編', 'guideline-intro': 'AI利活用 安全ガイド 導入編', 'guideline-advanced': 'AI利活用 安全ガイド 応用編', gemini: 'Gemini 利用ガイド', canvas: 'Gemini Canvas 利用ガイド', notebook: 'Gemini Notebook 利用ガイド' };
+  var DOC_TITLES = { 'guideline-basic': 'AI利活用 安全ガイド 基礎編', 'guideline-intro': 'AI利活用 安全ガイド 導入編', 'guideline-advanced': 'AI利活用 安全ガイド 応用編', gemini: 'Gemini 利用ガイド', canvas: 'Gemini Canvas 利用ガイド', notebook: 'Gemini Notebook 利用ガイド', aimanual: 'AIマニュアル利用ガイド' };
   var has = function (o, k) { return typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k); };
   var TOKEN_KEY = 'video_token_v1';            // { t: 札, exp: 期限 }
   var SESSION_KEY = 'storeops_session_v1';     // 辞書と同じ置き場: { s: アプリの札, exp: 期限（ミリ秒）, email }
   var OLD_TOKEN_KEY = 'storeops_token_v1';     // 辞書が置く Google の札（約1時間）。生きていれば、ログインの画面を出さずにアプリの札へ替える
   var DOC_CACHE = 'aidoc-v1';                  // 読み物の写し（Cache Storage）
   var STATE_KEY = 'video_oauth_state_v1';      // [{ s: 合言葉, t: 出した時刻, v: 動画, at: 位置, d: 読み物 }]
+  var FROM_KEY = 'video_from_v1';              // ポータルから来たタブの印（このタブの中だけ）{ p: ポータルから, n: 使う前の確認で動画を見に来た }
   var STATE_MAX_AGE = 10 * 60 * 1000;          // 合言葉は10分・1回限り
   var AHEAD_SECONDS = 120;                     // 先読みは約2分先まで（窓口の同時の数を減らす）
   var SLOW_MS = 8000;                          // ここを超えたら「時間がかかっています」
@@ -1675,6 +1694,7 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
 
   var $ = function (id) { return document.getElementById(id); };
   var els = {
+    home: $('home'), tip: $('tip'), needLead: $('need-lead'), needRest: $('need-rest'),
     gate: $('gate'), gateMsg: $('gate-msg'), gateWait: $('gate-wait'), gateNote: $('gate-note'), login: $('login'), inapp: $('inapp'), who: $('who'), account: $('account'), logout: $('logout'),
     videos: $('videos'), noVideo: $('no-video'), doc: $('doc'), docTop: $('doc-top'), docBack: $('doc-back'), docWait: $('doc-wait'), docMsg: $('doc-msg'), docBee: $('doc-bee'), docs: $('docs'),
     room: $('room'), stage: $('stage'), cover: $('cover'), coverSpin: $('cover-spin'), coverText: $('cover-text'), coverBee: $('cover-bee'), video: $('video'), below: $('below'), got: $('got'), fill: $('fill'), fillText: $('fill-text'), subs: $('subs'), close: $('close'), ver: $('ver'),
@@ -1978,6 +1998,30 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
     els.stage.hidden = !videoOk; els.room.classList.toggle('no-video', !videoOk);
   }
 
+  // ── ポータルから来たとき（2026-12-25 PO）: 「ポータルへ戻る」を帯の左に出し、使う前の確認で見る2本を青い枠で囲む
+  //   印はこのタブだけに覚える（ログインで Google へ行って戻っても残る）。?from= ?need= は見た目を替えるだけ＝だれが見られるかには使わない
+  var ask = new URLSearchParams(location.search);
+  if (ask.get('from') === 'portal') store.set(FROM_KEY, { p: 1, n: ask.get('need') === 'ai' ? 1 : 0 });
+  var from = store.get(FROM_KEY) || {};
+  els.home.hidden = !from.p;
+  document.body.classList.toggle('is-need', !!from.n);
+  els.needLead.hidden = els.needRest.hidden = !from.n; els.tip.hidden = !!from.n;
+  /** ポータルへ戻る＝このタブを閉じる（ポータルは、うしろのタブに開いたまま）。ブラウザが閉じさせないときは、押した所のすぐ下に一言 */
+  function leave(btn) {
+    window.close();
+    setTimeout(function () {
+      if (window.closed) return;
+      var old = document.querySelector('.leave'); if (old) old.remove();
+      var r = btn.getBoundingClientRect(), tip = document.createElement('p');
+      tip.className = 'leave'; tip.setAttribute('role', 'status'); tip.textContent = 'このタブを閉じると、ポータルに戻ります。';
+      document.body.appendChild(tip);
+      placeTip(tip, r);
+      setTimeout(function () { tip.remove(); }, 6000);
+    }, 400);
+  }
+  function placeTip(tip, r) { tip.style.left = Math.max(12, Math.min(r.left, window.innerWidth - tip.offsetWidth - 12)) + 'px'; tip.style.top = (r.bottom + 8) + 'px'; }
+  els.home.addEventListener('click', function () { leave(els.home); });
+
   // ── 読み物: 窓口から1つずつ受け取る。端末の写し（Cache Storage）があれば先に出し、裏で窓口に確かめる（版が同じなら中身は送られない）
   var docMem = {}, cssMem = null, docInflight = {}, docChecked = {}, docSeq = 0, docWait = null, docShown = '';
   function cacheUrl(name) { return location.origin + location.pathname.replace(/[^/]*$/, '') + '__aidoc/' + name; }
@@ -2037,7 +2081,7 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
     els.docBee.textContent = '';
     if (MB) { if (docWait) docWait.end(); docWait = MB.wait(els.docBee, { text: text, delay: 300, slowMs: SLOW_MS, slowText: SLOW_TEXT, onShown: function () { els.docMsg.hidden = true; } }); }
   }
-  /** 一覧を開いたら、まだ端末に無い読み物を、少し後に1つずつ受け取っておく（はじめての1回だけ・最大6往復。動画を開いている間はしない） */
+  /** 一覧を開いたら、まだ端末に無い読み物を、少し後に1つずつ受け取っておく（はじめての1回だけ・最大7往復。動画を開いている間はしない） */
   var restTimer = 0;
   function prefetchRest() {
     if (restTimer || !window.caches || !session()) return;
@@ -2074,7 +2118,10 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
     document.title = (d.title || DOC_TITLES[key]) + '｜AI教材';
     window.AiDocView.mount(els.docs, {
       land: land || '',
-      onBack: backToList,
+      // 戻る先: ポータルから直接開いた読み物はポータル・一覧から開いた読み物は一覧。ひとつ前に戻る＝動く前の場所、無ければ前の読み物
+      backText: from.p && !listInHistory ? 'ポータルへ' : 'AI教材へ',
+      onBack: function (b) { if (from.p && !listInHistory) leave(b); else backToList(); },
+      onPrev: (history.state || {}).depth > (listInHistory ? 1 : 0) ? function () { history.back(); } : null,
       onGo: function (k, at, fromAt) {
         if (!has(DOC_TITLES, k)) return;
         var st = history.state || {};
@@ -2162,7 +2209,7 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
     if (has(DOC_TITLES, st.doc)) openDoc(st.doc, { pop: true, land: st.land });
     else showList();
   });
-  els.docBack.addEventListener('click', backToList);
+  els.docBack.addEventListener('click', function () { if (from.p && !listInHistory) leave(els.docBack); else backToList(); });
   document.querySelectorAll('[data-doc]').forEach(function (b) {
     b.addEventListener('click', function () { openDoc(b.dataset.doc); });
     b.addEventListener('pointerenter', function () { prefetchDoc(b.dataset.doc); });
@@ -2647,7 +2694,7 @@ video { display: block; width: 100%; height: 100%; border-radius: 12px; backgrou
     return;
   }
   var back = consumeRedirect();
-  // 開く読み物: ログインから戻ったなら合言葉に覚えた物、そうでなければアドレスの ?doc=（決めた6つだけ）
+  // 開く読み物: ログインから戻ったなら合言葉に覚えた物、そうでなければアドレスの ?doc=（決めた7つだけ）
   var askDoc = back && back.doc ? back.doc : (new URLSearchParams(location.search).get('doc') || '');
   if (!has(DOC_TITLES, askDoc)) askDoc = '';
   if (back && back.error) { showGate(back.error, true); if (askDoc) els.login.onclick = function () { login({ d: askDoc }); }; return; }
