@@ -1252,7 +1252,8 @@ h1.vt.vtn{min-height:38px}
 .rk .kv{font-size:15px;font-weight:700}.rk .kv b{font-size:27px;line-height:1.2;font-variant-numeric:tabular-nums}
 .rk .ks{font-size:13.5px;color:var(--sub)}
 .rtg{display:grid;gap:14px;align-items:start}
-@media (min-width:1100px){.rtg{grid-template-columns:repeat(2,minmax(0,760px))}}
+/* s1225b: 画面の幅でなく、置ける幅で2列にする（幅 1100〜1180 で、図が横にはみ出していた）。1列に要る幅＝500px */
+.rtg{grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr));max-width:1534px}
 .rtg>section{margin:0}.rtg h3{margin:0 0 4px}.rtg h3 small{font-weight:400;color:var(--sub);margin-left:8px;font-size:13.5px}
 .rtr,.rtax{display:grid;grid-template-columns:8.2em minmax(6em,9em) 4.2em minmax(120px,1fr);gap:12px;align-items:center;width:100%}
 .rtr{border:0;border-top:1px solid #eef2f7;background:none;font:inherit;color:inherit;text-align:left;min-height:46px;padding:5px 12px 5px 4px;cursor:pointer}
@@ -1284,5 +1285,31 @@ h1.vt.vtn{min-height:38px}
 .guide2 .mk-row.rwx{grid-template-columns:6.6em minmax(0,5.4em) 3em minmax(60px,1fr)}.guide2 .mk-row.rwx .rn{font-weight:700}.guide2 .mk-row.rwx .rb .z{left:75%}.guide2 .mk-row.rwx.nob{grid-template-columns:6.6em minmax(0,1fr)}
 .guide2 .mk-row.rwx .rs{font-size:12.5px;padding:2px 4px}
 .guide2 .mk-two>span.mk-pw{border:2px solid #1f4f8f;border-radius:10px;background:#fff;padding:6px 10px;font-size:14px;box-shadow:0 4px 14px rgba(15,23,42,.16)}
+/* 12/25 s1225b: 上の帯を、761 から上のどの幅でも横にはみ出させない（前は 1024 で最大 237px 出て、右端の「利用ガイド」が画面の外だった。760 以下は前のまま）。
+   ・探す欄は 260px から余りの分だけ広がる（上限は前と同じ 440px）。足りないときに縮むのは、アカウントの字（人の印は残る）→ 来た所の札の（ ）の中 → 探す欄（200px まで）と画面の名前（字が切れない所まで）。戻る・TOP・利用ガイドは縮めない
+   ・1340 以下は、来た所の札の（ ）を出さない（乗せると全部の字が出る）
+   ・1100 以下は「ひとつ前に戻る」を「戻る」に（スマホと同じ字）
+   ・980 以下は2行（1行目＝目次・戻る・TOP・名前・利用ガイド／2行目＝来た所の札・探す欄・アカウント） */
+@media (min-width:761px){
+ #hnav{display:contents}
+ #back,#totop,#guidebtn,#menubtn{flex:0 0 auto}
+ #totop,#fromwrap{margin-left:-4px}
+ #hdr .ttl{flex:0 1 auto;min-width:158px}
+ #hsearch{flex:1 1 260px;max-width:440px}
+ #acct{flex:0 8 auto;min-width:58px}
+ #acctbtn{max-width:100%;overflow:hidden}
+ #fromwrap{flex:0 5 auto}
+ #fromchip{max-width:100%}
+ #fromchip>span{flex:0 0 auto}
+ #fromchip>.fd{flex:0 1 auto;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;white-space:normal;word-break:break-all}
+}
+@media (min-width:761px) and (max-width:1340px){#fromchip>.fd{display:none}}
+@media (min-width:761px) and (max-width:1100px){#back .nl{display:none}}
+@media (min-width:761px) and (max-width:980px){
+ #hdr{flex-wrap:wrap;row-gap:4px;padding:5px 14px 6px}
+ #menubtn,#back,#totop{order:1}#hdr .ttl{order:2;width:auto;flex:1 1 160px}#guidebtn{order:3}
+ #fromwrap{order:4;margin-left:0}#hsearch{order:5;flex:1 1 220px}#acct{order:6}
+ #acctbtn .al{max-width:13em}
+}
 
-:root{--css-build:"status-web-2026-12-25a"}
+:root{--css-build:"status-web-2026-12-25b"}

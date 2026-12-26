@@ -1,4 +1,4 @@
-/* >>> mitsubachi 0.5.0・正の印 b6de81d70912・mitsubachi.js の写し（_共通\ミツバチ から make_copies.py が書く・手で直さない） <<< */
+/* >>> mitsubachi 0.5.1・正の印 66034ad505a1・mitsubachi.js の写し（_共通\ミツバチ から make_copies.py が書く・手で直さない） <<< */
 /* ミツバチの共通部品 0.4.1（段0・2026-11-24／0.3.0＝待ちのハチが 8 の字に飛ぶ・0.3.1＝8 の字で奥へ行って手前へ戻る・2026-11-25／0.3.2＝待ち・エラーのカードを置いた場所の真ん中に・2026-12-03／0.3.3＝幕の中の窓の送る本文も真ん中に・2026-12-06／0.4.0＝待ちの動きを 4 つに・出るたびにランダム・2026-12-09／0.4.1＝出る割合 8 の字 50・花の蜜 20・はちみつ運び 20・お昼寝 10％・2026-12-09）— 正はこのファイル（Desktop\ClaudeCode\_共通\ミツバチ\mitsubachi.js）
    - 各システムは版を作るときに make_copies.py で写す（手で直さない・動いている最中に読みに行かない）。写しが正と同じかは check_copies.py で数える。
    - 絵は2案だけ: B もふはち（既定）・C むぎわらはち。使う人が選ぶ（setStyle・ブラウザに覚える。覚えられない端末でも B で動く）。
@@ -17,7 +17,7 @@
    - 質感のフィルタ・鉛筆の線は既定で外す（重さを測って決めた: 提案書 V1「6 速さと守り」）。 */
 (function (G) {
   'use strict';
-  var VERSION = '0.5.0';
+  var VERSION = '0.5.1';
   var CHEEK = '#F08A78', DARK = '#2A170A';
   var own = function (o, k) { return typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k); };
   var STYLES = {
