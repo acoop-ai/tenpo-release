@@ -398,7 +398,7 @@ var STORE_ORDER = [
       var el = document.getElementById(scr === 'hnav' ? 'hnav' : scr === 'find' ? 'hsearch' : 'sideapps');
       if (scr === 'apps' && narrowNav()) sideOpen(true);
       if (el) { el.classList.remove('landed'); void el.offsetWidth; el.classList.add('landed'); }
-      if (scr === 'find') { var q = document.getElementById('q1'); if (q) { q.focus(); var r1 = document.getElementById('r1'); r1.innerHTML = qExamples(); r1.classList.add('on'); } }
+      if (scr === 'find') { var q = document.getElementById('q1'); if (q) { q.focus(); var r1 = document.getElementById('r1'); r1.innerHTML = qExamples(); r1.classList.add('on'); resFit(r1); } }
       return;
     }
     if ((scr === 'map' && !hq) || (scr === 'admin' && !(ME && ME.role === 'admin'))) { toast('この行き先は、このアカウントでは開けません'); return; }
@@ -1057,8 +1057,8 @@ var STORE_ORDER = [
   function mapTiles(M, d, m, mn, stores, has, SC) {   // SC＝見る範囲の計（全社＝M.co・エリア＝そのエリアの co）
     SC = SC || M.co;
     var co = mapPick(SC, d) || { m: {} }, an = S.an, o = [];
-    var dy = mapYo(SC, m, d), below = has.filter(function (s) { return mapYo(s, m, d) < 0; }).length;
-    o.push({ an: 'yo', nm: mn(m) + 'の前年比', u: MK[m].u, v: num(mapVal(SC, m, d), 0), yy: dy, g: dy, sub2: ['a', 'c', 'u'].filter(function (k) { return k !== m; }).map(function (k) { return mn(k) + ' ' + sg(mapYo(SC, k, d)) + '%'; }).join('・'), rule: '前年を下回った店 <b>' + below + '</b>／' + has.length + '店', sel: an === 'yo' });
+    var dy = mapYo(SC, m, d), cnt = has.filter(function (s) { return !s.nc && isFinite(mapYo(s, m, d)); }), below = cnt.filter(function (s) { return mapYo(s, m, d) < 0; }).length;   // s1225b: 店の数は、AI のコメント（mapText）と同じ数え方＝ほかの店と比べない店は入れない（前は札だけ入れていて、26店のうち15・25店のうち14 と食い違った）
+    o.push({ an: 'yo', nm: mn(m) + 'の前年比', u: MK[m].u, v: num(mapVal(SC, m, d), 0), yy: dy, g: dy, sub2: ['a', 'c', 'u'].filter(function (k) { return k !== m; }).map(function (k) { return mn(k) + ' ' + sg(mapYo(SC, k, d)) + '%'; }).join('・'), rule: cnt.length ? '前年を下回った店 <b>' + below + '</b>／' + cnt.length + '店' : '', sel: an === 'yo' });
     var w1 = (function () { var k = S.wl; S.wl = 1; var r = mapAgg(stores, 'wx', m, d); S.wl = 0; var r0 = mapAgg(stores, 'wx', m, d); S.wl = k; return [r0, r]; })();
     o.push({ an: 'wx', nm: '雨の日の効き', u: mn(wxMapM(m)), v: w1[1] ? sg(w1[1].d) + '<small>%</small>' : '―', sub: w1[1] ? '強い雨の日・ふだんの同じ曜日との差（店の中央）' : '雨の日の数がありません', sub2: w1[0] ? '雨（10mm〜）の日 ' + sg(w1[0].d) + '%' : '', g: w1[1] ? w1[1].d : null, sel: an === 'wx' });
     var a = mapAgg(stores, 'ad', m, d);
@@ -1133,7 +1133,7 @@ var STORE_ORDER = [
         '<span class="hint" style="margin:0">札・AI のコメント・比べる図が、' + (scopeNm ? esc(scopeNm) + 'の' : '') + 'この数に替わります</span></div>' : '<div class="msel"><span class="lb">見る数</span><span class="hint" style="margin:0">「' + esc(AN[an]) + '」は、決まった数で見ます</span></div>') + '</div>';
     // 1. 見る範囲の分析の札（店のステータスと同じ6つ）
     var tl0 = '<h2 class="sec" id="ancards">' + esc((arn || '全社') + (dn ? 'の' + dn : '')) + 'の分析の結果<small>札を押すと、下の AI のコメントと比べる図が、その分析に替わります</small></h2><div class="tiles an6">' + mapTiles(M, d, m, mn, stores, has, SC).map(tile).join('') + '</div>' +
-      '<div class="hint">青＝多い・赤＝少ない（「+」「−」も付けています）｜「店の中央」＝店を並べた真ん中の店の値（ほかの店と比べない店は入れない）</div>';
+      '<div class="hint">青＝多い・赤＝少ない（「+」「−」も付けています）｜「店の中央」＝店を並べた真ん中の店の値（「店の中央」と「下回った店」に、ほかの店と比べない店は入れない）</div>';
     if (ME.role === 'admin') tl0 += '<div class="adm"><h3>更新の状態（管理者だけ）</h3><p style="margin:0">中身の年月 ' + esc(M.ym) + '・店 ' + all.length + '｜<button type="button" class="hbtn" data-view="admin">ファイルと名簿の数を見る ▸</button></p></div>';
     // 2. 店ごとの値（比べる図・AI のコメントの元）。比べる図のエリアの比較と全社の線は、いつも全社（エリアを選んでも、ほかのエリアと比べられる）
     var rowsAll = all.map(function (s) { var x = mapPick(s, d); return { s: s, x: x, v: mapLens(x, an, m) }; }), rows = arn ? rowsAll.filter(function (r) { return r.s.ar === arn; }) : rowsAll;
@@ -1697,7 +1697,7 @@ var STORE_ORDER = [
   }
   function tile(o) {
     var act = o.an ? ' role="button" tabindex="0" data-an="' + o.an + '" title="押すと、下の掘り下げが「' + esc(AN[o.an]) + '」に替わります"' : o.m ? ' role="button" tabindex="0" data-m="' + o.m + '" title="押すと、見る数が「' + esc(o.nm) + '」に替わります"' : '';
-    return '<div class="tile' + (o.sel ? ' sel' : '') + (o.an ? ' an' : '') + '"' + act + '>' +
+    return '<div class="tile' + (o.sel ? ' sel' : '') + (o.an ? ' an' : '') + (o.tw ? ' tlw' : '') + '"' + act + '>' +
       '<div class="nm"><span>' + esc(o.nm) + '</span><span>' + (o.u ? '（' + esc(o.u) + '）' : '') + '</span></div><div class="v' + (o.vc ? ' ' + o.vc : '') + '">' + o.v + '</div>' +
       (o.yy != null ? '<div class="yy ' + cls(o.yy) + '">前年より ' + sg(o.yy) + '%</div>' : o.sub ? '<div class="yy zz">' + esc(o.sub) + '</div>' : '') +
       (o.sub2 ? '<div class="s2">' + esc(o.sub2) + '</div>' : '') +
@@ -1764,7 +1764,17 @@ var STORE_ORDER = [
     H.forEach(function (r, d) { (r || []).forEach(function (v, j) { if (isFinite(v) && (!best || v > best.v)) best = { v: v, d: d, h: hrs[j] }; }); });
     return best;
   }
+  /** 店の木（店の中の数）が届く前の札の字（s1225b）。要約に入っていない数（52週MD・曜日）は「無い」のではなく、まだ届いていない＝回る印と「読み込んでいます…」。
+   *  受け取れなかったときは、その札を押すともう一度受け取る。null＝木は届いている（無ければ、その段にほんとうに無い） */
+  function tileWait() {
+    var d = DATA[CUR] || {}; if (TREE || !CUR || d.none) return null;
+    return d.err && !d.p ? { v: '―', sub: TW_NG } : { v: '<span class="spin" aria-hidden="true"></span>', sub: '読み込んでいます…' };
+  }
+  var TW_NG = '受け取れませんでした（押すと、もう一度）';
+  /** 店の木を受け取れなかったとき: 待っている札の字だけを替える（画面は描き直さない＝描き直すと、また頼みに行って回り続けることがある） */
+  function tileWaitNg() { document.querySelectorAll('#main .tile.tlw').forEach(function (t) { t.querySelector('.v').textContent = '―'; t.querySelector('.yy').textContent = TW_NG; }); }
   function tiles(n) {
+    var tw = tileWait();
     var o = [], m = S.m, p = mpr(n, m), d = myo(n, m), v = mval(n, m), oth = ['a', 'c', 'u'].filter(function (k) { return k !== m; });
     o.push({ an: 'yo', nm: mname(m, n) + 'の前年比', u: MK[m].u, v: num(v, m === 'a' && v < 100 ? 1 : 0), yy: d, g: d, gm: p ? (isFinite(p.peer) ? p.peer : p.area) : NaN, rule: p ? ruleTxt(p.peer, p.area, p.rank, p.n) : '',
       sub2: oth.map(function (k) { return mname(k, n) + ' ' + sg(myo(n, k)) + '%'; }).join('・'), sel: S.an === 'yo' });
@@ -1779,11 +1789,11 @@ var STORE_ORDER = [
     var a = n.ad && isFinite(n.ad.L) ? n.ad : null;
     o.push({ an: 'ad', nm: '広告の効き', u: '倍', v: a ? num(a.L, 2) + '<small>倍</small>' : '―', sub: a ? '特売の日の販売数 ÷ ふだん' : 'この段には広告の数がありません', sub2: a ? '載った ' + num(a.n) + '件（比べられた ' + num(a.nc) + '件）' : '', sel: S.an === 'ad' });
     var f = n.m5;
-    o.push({ an: 'md', nm: '52週MD', u: '回', v: f && f.n ? '下回り ' + f.down + '<small>回</small>' : '―', sub: f && f.n ? f.n + '回のうち（上回り ' + f.up + '・並み ' + f.flat + '）' : '計画は部門・中分類ごと', sel: S.an === 'md' });
+    o.push({ an: 'md', nm: '52週MD', u: '回', v: f && f.n ? '下回り ' + f.down + '<small>回</small>' : tw ? tw.v : '―', sub: f && f.n ? f.n + '回のうち（上回り ' + f.up + '・並み ' + f.flat + '）' : tw ? tw.sub : '計画は部門・中分類ごと', tw: !!tw && !(f && f.n), sel: S.an === 'md' });
     o.push({ an: 'ls', nm: 'ロス率', u: '%', v: n.ls ? num(n.ls[2], 1) + '<small>%</small>' : '―', sub: n.ls ? '見切り ' + n.ls[0] + '%・廃棄 ' + n.ls[1] + '%' : 'この段にはロスの記録がありません',
       rule: n.ls ? ruleTxt(n.lp ? n.lp[0] : NaN, n.lp ? n.lp[1] : NaN, n.lr ? n.lr[0] : 0, n.lr ? n.lr[1] : 0, function (x) { return x.toFixed(1) + '%'; }, true) : '', sel: S.an === 'ls' });
     var dw = dwOf(n), pk = peakHour(n), hi = maxAt(dw);
-    o.push({ an: 'tm', nm: '曜日・時間帯', u: '', v: hi >= 0 ? dayNm(hi) + '<small>がいちばん多い</small>' : '―', sub: hi >= 0 ? 'ふだんの ' + dw[hi].toFixed(2) + '倍（' + mname(m, n) + '）' : 'この段には曜日の数がありません', sub2: pk ? (pk.u ? mname('u', n) + 'の高い時刻 ' : '峰の時刻 ') + (n.h.a.length === 3 ? RN3[pk.d] : dayNm(pk.d)) + ' ' + pk.h + '時' : '', sel: S.an === 'tm' });
+    o.push({ an: 'tm', nm: '曜日・時間帯', u: '', v: hi >= 0 ? dayNm(hi) + '<small>がいちばん多い</small>' : tw ? tw.v : '―', tw: !!tw && hi < 0, sub: hi >= 0 ? 'ふだんの ' + dw[hi].toFixed(2) + '倍（' + mname(m, n) + '）' : tw ? tw.sub : 'この段には曜日の数がありません', sub2: pk ? (pk.u ? mname('u', n) + 'の高い時刻 ' : '峰の時刻 ') + (n.h.a.length === 3 ? RN3[pk.d] : dayNm(pk.d)) + ' ' + pk.h + '時' : '', sel: S.an === 'tm' });
     return '<h2 class="sec" id="ancards">' + esc(n.n) + 'の分析の結果<small>札を押すと、下の掘り下げがその分析に替わります</small></h2><div class="tiles an6">' + o.map(tile).join('') + '</div><div class="hint">青＝多い・赤＝少ない（「+」「−」も付けています）｜札の小さな点＝前年からの増減（真ん中の線＝前年と同じ・どの札も同じ目盛り・端が ±15%）' + (nc() ? '｜' + esc(NC_NOTE) : '｜紫の点線＝物差し（' + esc(peerInfo().ok ? peerNm() + '。数のそろわない段は ' + areaNm() : areaNm() + '。' + peerWhy()) + '）') + '</div>';
   }
   /** 選んだ分析の AI のコメント（この段の数を決まった読み方で文にした物。新しい数は作らない・原因は1つに決めない） */
@@ -3631,16 +3641,18 @@ var STORE_ORDER = [
   }
   function mark(t, Q) { if (!SN || !Q) return esc(t); var p = SN.locate(t, Q); return p ? esc(t.slice(0, p[0])) + '<mark>' + esc(t.slice(p[0], p[1])) + '</mark>' + esc(t.slice(p[1])) : esc(t); }
   var stimer = 0;
+  /** 候補の一覧を出したとき、画面の右にはみ出す分だけ左へ寄せる（s1225b・幅 1024 で 177px 出ていた） */
+  function resFit(box) { box.style.marginLeft = ''; var r = box.getBoundingClientRect(), o = r.right - (document.documentElement.clientWidth - 8); if (o > 0) box.style.marginLeft = -Math.round(Math.min(o, Math.max(0, r.left - 8))) + 'px'; }
   function search(inp, box) {
     var raw = inp.value.replace(/\s+/g, ' ').trim();
     if (!raw) { box.classList.remove('on'); box.innerHTML = ''; return; }
-    if (!DICT) { loadDict(); box.innerHTML = '<div class="none"><span class="spin" aria-hidden="true"></span> 辞書の中身を読み込んでいます…</div>'; box.classList.add('on'); DICT_P && DICT_P.then(function () { if (inp.value.trim()) search(inp, box); }); return; }
+    if (!DICT) { loadDict(); box.innerHTML = '<div class="none"><span class="spin" aria-hidden="true"></span> 辞書の中身を読み込んでいます…</div>'; box.classList.add('on'); resFit(box); DICT_P && DICT_P.then(function () { if (inp.value.trim()) search(inp, box); }); return; }
     if (!IDX) buildIdx();
     var Q = SN ? SN.terms(raw) : null, hits = IDX.filter(function (x) { return SN ? SN.hit(x.key, Q) : x.key.indexOf(raw.toLowerCase()) >= 0; }).sort(function (a, b) { return a.o - b.o; });
     if (!hits.length) { searchNone(box, raw); return; }   // s1127a: 止まったハチ・ひとこと・言葉の例（押すと探す）
     var h = '<div class="cnt">' + hits.length + '件' + (hits.length > 50 ? '（上から50件）' : '') + '</div>', g = '';
     hits.slice(0, 50).forEach(function (x, i) { if (x.k !== g) { g = x.k; h += '<div class="grp">' + esc(g) + '</div>'; } h += '<button type="button" role="option" data-hit="' + IDX.indexOf(x) + '"' + (i ? '' : ' class="act"') + '><span class="k">' + esc(x.k) + '</span>' + mark(x.t, Q) + (x.s ? '<span class="s">' + mark(String(x.s).slice(0, 80), Q) + '</span>' : '') + '</button>'; });
-    box.innerHTML = h; box.classList.add('on');
+    box.innerHTML = h; box.classList.add('on'); resFit(box);
   }
   function useHit(i) {
     var x = IDX && IDX[i]; if (!x) return; var g = x.go;
@@ -3863,7 +3875,7 @@ var STORE_ORDER = [
     if (CUR === code) {
       TREE_P = null;
       if (d.tree || d.none) { useStore(code); render({ keep: true }); }
-      else if (r) onFail(r); else toast('通信できませんでした。もう一度押してください。');
+      else { tileWaitNg(); if (r) onFail(r); else toast('通信できませんでした。もう一度押してください。'); }
       return;
     }
     if (r && r.auth) { onFail(r); return; }
@@ -4072,7 +4084,7 @@ var STORE_ORDER = [
       if (ds.mts != null) { if (+ds.mts !== S.mts) go({ mts: +ds.mts }, { keep: true, part: 'blk-mcmp' }); return; }   // 店の比較の小さな立体の目盛り（どの店も同じ／店ごと）: 店の比較の塊だけ
       if (ds.anhome) { if (window.PopWin) PopWin.close(); go({ view: 'status', path: ['S'], an: ds.anhome }, { top: true }); return; }   // 天気と売れ方 → 自店のステータスをその分析で
       if (ds.wxstore) { pushHist(); useStore(ds.wxstore); S.view = 'status'; S.path = ['S']; S.open = []; S.an = 'wx'; render({ top: true }); ensureTree(); return; }   // 本部: 店ごとの雨の効き → その店を雨の日の効きで
-      if (ds.an) { go({ an: ds.an }, { keep: true }); return; }
+      if (ds.an) { if (b.classList.contains('tlw')) ensureTree(); go({ an: ds.an }, { keep: true }); return; }   // s1225b: まだ届いていない札を押したら、受け取り中でなければもう一度頼む（受け取り中なら何もしない）
       if (ds.rain) { rainOpen(b, ds.rain); return; }
       if (ds.rainq) { rainAsk(b, ds.rainq); return; }
       if (ds.raingo) { PopWin.close(); S.an = 'wx'; drillTo(ds.raingo); return; }
@@ -4133,7 +4145,7 @@ var STORE_ORDER = [
     document.addEventListener('input', function (e) { var t = e.target; if (t.id === 'cpq') { crumbFind(t.value); return; } if (t.id !== 'q1') return; clearTimeout(stimer); stimer = setTimeout(function () { search(t, $('#r1')); }, 120); });
     window.addEventListener('scroll', function () { fhSchedule(); sideSpySoon(); }, { passive: true });
     // 探す欄（上の帯）: 空のまま押すと、困りごとの言葉の例
-    document.addEventListener('focusin', function (e) { if (e.target && e.target.id === 'q1' && !e.target.value.trim()) { var r1 = $('#r1'); r1.innerHTML = qExamples(); r1.classList.add('on'); } });
+    document.addEventListener('focusin', function (e) { if (e.target && e.target.id === 'q1' && !e.target.value.trim()) { var r1 = $('#r1'); r1.innerHTML = qExamples(); r1.classList.add('on'); resFit(r1); } });
     // 左の目次の幅を掴んで変える（この端末に覚える）
     (function () {
       var g = $('#sidegrip'), drag = null, w = 0; try { w = parseInt(localStorage.getItem('storeops_side_w_v1') || '', 10); } catch (e) { w = 0; }
@@ -4165,6 +4177,7 @@ var STORE_ORDER = [
       if (r.role === 'store') { (r.stores || []).forEach(function (c) { DATA[c] = { sum: (r.summaries && r.summaries[c]) || null, none: r.nodata ? r.note : null }; }); useStore(r.stores[0]); }
       else useStore('');
       $('#acctbtn').innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.2" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2.5 14.5c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="al">' + esc(r.email) + '（' + esc(roleLabel()) + '）</span>▾';
+      $('#acctbtn').title = 'アカウント: ' + r.email + '（' + roleLabel() + '）';   // s1225b: 幅が狭いとき、字は途中で切れる
       $('#acctwho').textContent = r.email + '（' + roleLabel() + '）';
       $('#sideapps').innerHTML = appLinks();
       $('#builds').textContent = '画面 ' + ((window.STOREOPS_CONFIG || {}).build || '作業用') + '／窓口 ' + (r.build || '―');
